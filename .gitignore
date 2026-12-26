@@ -1,0 +1,9 @@
+*.csv
+*.CSV
+*.qfx
+*.qbo
+*.ofx
+*.qif
+*.xlsx
+.env
+.DS_Store
