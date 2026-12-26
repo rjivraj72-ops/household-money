@@ -129,7 +129,7 @@ const ruleName=k=>{const m=k.match(/^(.*) @\$(-?)(\d+\.\d\d)$/);return m?`${m[1]
 function guess(x,rules){const k=keyOf(x.n);if(Object.hasOwn(rules,amtKey(x)))return{c:rules[amtKey(x)],g:0};if(Object.hasOwn(rules,k))return{c:rules[k],g:0};
  const w=k.split(' '),near=new Set;if(!/CHEQUE/.test(k))for(const r in rules){if(isAmt(r))continue;const v=r.split(' ');if(v[0]===w[0]&&(v[1]&&w[1]?v[1]===w[1]:w[0].length>4))near.add(rules[r])}
  if(near.size===1)return{c:[...near][0],g:1};
- const h=HINT.find(h=>h[0].test(x.n))||HINT.find(h=>h[0].test(x.k||''));return h&&has(h[1])?{c:h[1],g:1}:{c:'',g:0}}
+ const h=HINT.find(h=>h[0].test(x.n))||HINT.find(h=>h[0].test(x.k||''));const hc=h&&h[1]==='Income'&&x.a<0?(/interest/i.test(x.n+' '+(x.k||''))?'Fees':''):h?.[1];return hc&&has(hc)?{c:hc,g:1}:{c:'',g:0}}
 const uid=()=>crypto.randomUUID().slice(0,18);
 const mk=(x,rules)=>({id:uid(),...x,...guess(x,rules)});
 const PLAN=()=>({ov:{},add:[],floor:500,h:90});
@@ -150,16 +150,18 @@ const accts=()=>[...new Set(S.tx.map(t=>t.ac))].sort(),lastDay=()=>S.tx.reduce((
 // ---- Transfers: a minus in one account and the same plus in another within 4 days are two halves of one move ----
 const days=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8))/864e5;
 const isTrf=t=>{const w=t.n+' '+(t.k||'');return /\b(trf|tfr|xfer|transfer)\b/i.test(w)&&!/\be[- ]?(transfer|trf|tfr)|interac|autodeposit/i.test(w)};
+// A payment landing on a card is the other half of money leaving the bank account, whatever RBC calls it
+const isCard=ac=>/visa|master|amex|credit|card/i.test(ac),isPay=t=>t.a>0&&isCard(t.ac)&&/payment|paiement|thank you|merci/i.test(t.n+' '+(t.k||''));
 const openT=t=>!(t.one&&t.c&&t.c!=='Transfer');
 function pairs(){
  const ins={},cand=[];for(const t of S.tx)if(t.a>0&&openT(t))(ins[t.a.toFixed(2)]??=[]).push(t);
- for(const o of S.tx)if(o.a<0&&openT(o))for(const i of ins[(-o.a).toFixed(2)]||[]){const g=Math.abs(days(i.d)-days(o.d));if(i.ac!==o.ac&&g<=4&&(isTrf(o)||isTrf(i)||o.c==='Transfer'||i.c==='Transfer'))cand.push([g-(isTrf(o)&&isTrf(i)?.5:0),o,i])}
+ for(const o of S.tx)if(o.a<0&&openT(o))for(const i of ins[(-o.a).toFixed(2)]||[]){const g=Math.abs(days(i.d)-days(o.d));if(i.ac!==o.ac&&g<=4&&(isTrf(o)||isTrf(i)||isPay(i)||o.c==='Transfer'||i.c==='Transfer'))cand.push([g-(isTrf(o)&&isTrf(i)||isPay(i)&&/visa|master|card|payment|\bpmt\b|trf|transfer/i.test(o.n+' '+(o.k||''))?.5:0),o,i])}
  const used=new Set,v=[];for(const [,o,i] of cand.sort((a,b)=>a[0]-b[0]||a[1].d.localeCompare(b[1].d)))if(!used.has(o)&&!used.has(i)){used.add(o).add(i);v.push([o,i])}
  return v}
 const unmarked=()=>pairs().filter(p=>p.some(t=>t.c!=='Transfer'||!t.one));
 function markPairs(){const P=unmarked();for(const t of P.flat())Object.assign(t,{c:'Transfer',g:0,one:1});return P.length}
 // Transfers with no other half that nobody has decided on yet
-const loose=()=>{const m=new Set(pairs().flat());return S.tx.filter(t=>isTrf(t)&&!m.has(t)&&(!t.c||t.g||(t.c==='Transfer'&&!t.one&&!Object.hasOwn(S.rules,amtKey(t)))))};
+const loose=()=>{const m=new Set(pairs().flat());return S.tx.filter(t=>(isTrf(t)||isPay(t))&&!m.has(t)&&(!t.c||t.g||(t.c==='Transfer'&&!t.one&&!Object.hasOwn(S.rules,amtKey(t)))))};
 const lateM=()=>lastDay().slice(0,7),looseOld=()=>loose().filter(t=>t.d.slice(0,7)<lateM());
 const looseGroups=(T=loose())=>{const g={};for(const t of T)(g[t.ac+'|'+amtKey(t)]??=[]).push(t);return Object.values(g).sort((a,b)=>Math.abs(sum(b))-Math.abs(sum(a)))};
 const trfTodo=()=>new Set([...loose(),...unmarked().flat()]);
@@ -338,7 +340,7 @@ transfers(){const P=pairs(),U=unmarked(),A=loose(),n=A.length,O=looseOld(),G=loo
  return `<section class="band hero"><div class="in"><h1>${head}</h1><p style="margin:12px 0 20px">A minus in one account and the same amount arriving in another within four days is counted as one move, not as spending.</p>${U.length?`<button class="pri" id="mkp" style="background:var(--sun);color:#26102f;border-color:var(--sun);margin-bottom:22px">Mark ${U.length>1?`all ${U.length}`:'it'} as Transfer</button>`:''}
  <div class="mt tr hd"><span>Month</span><span class="num">Matched</span><span class="num">Amount</span><span class="num">To check</span></div>${M.map(x=>`<div class="mt tr"><span>${mName(x.m)}</span><span class="num">${x.n}</span><span class="num">${round(x.v)}</span><span class="num">${x.l?`${x.l}<small>${[x.o?round(x.o)+' out':'',x.i?round(x.i)+' in':''].filter(Boolean).join(', ')}</small>`:'All clear'}</span></div>`).join('')}</div></section>
  <section class="band"><div class="in">${O.length?`<div class="quick" style="margin:0 0 34px"><h2 style="margin:0">Skip the older ones</h2><p style="margin:0">${O.length} from before ${MO} have no match: ${[round(-sum(O.filter(t=>t.a<0)))+' out',round(sum(O.filter(t=>t.a>0)))+' in'].join(' and ')}. Marking them as Transfer leaves them out of spending for those months. You can still change any of them later.</p><button class="pri" id="oldt">Mark all ${O.length} as Transfer</button></div>`:''}
- <h2>${nn?`Where did these go in ${MO}?`:`Nothing left to check in ${MO}`}</h2><p>${nn?'Largest first. Choose what each one was for. Use Transfer if the money is still theirs, such as an investment account that isn’t loaded.':'New transfers are matched each time you add a file. Any without a match will appear here.'}</p>
+ <h2>${nn?`Where did these go in ${MO}?`:`Nothing left to check in ${MO}`}</h2><p>${nn?'Largest first. Choose what each one was for. Use Transfer if the money is still theirs, such as an investment account that isn’t loaded, or if it paid a card whose purchases are in the app.':'New transfers are matched each time you add a file. Any without a match will appear here.'}</p>
  ${nn?`<div class="list">${G.map(trow).join('')}</div><p class="mute" style="margin-top:16px">A choice for a repeating amount is remembered for the next time that amount appears. For one odd date in a group, change it in Activity.</p>`:''}
  ${O.length?`<details class="sec"><summary>Sort the older ones instead (${O.length})</summary><div class="list" style="margin-top:0">${GO.map(trow).join('')}</div></details>`:''}
  ${P.length?`<details class="sec"><summary>Matched transfers (${P.length})</summary><div class="list" style="margin-top:0">${P.slice().sort((a,b)=>b[0].d.localeCompare(a[0].d)).map(([o,i])=>`<div class="cmp" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(o.ac)} to ${esc(i.ac)}<br><span class="mute">${dName(o.d)}${o.d===i.d?'':' to '+dName(i.d)}</span></span><span class="num">${money(i.a)}</span></div>`).join('')}</div><p class="mute" style="margin-top:14px">If a pair isn’t really a transfer, give either half a different category in Activity.</p></details>`:''}
@@ -431,7 +433,8 @@ function load(text,name,real){
   let n=two||one||'No description';const cq=chq<0?'':(r[chq]||'').trim();if(cq&&!n.includes(cq))n=/cheque/i.test(n)?n+' '+cq:'Cheque '+cq+(two?' '+two:'');
   rows.push({ac:(LIVE||ids[t].size>1)&&n4?`${t} ending ${n4}`:t,d:day,n,a,k:one})}
  if(!rows.length){err='No transactions with a date and a Canadian amount were found in this file.';return draw()}
- const have=real&&S.demo?[]:S.tx;pend={name,real,skip,rows,ac:[...new Set(rows.map(x=>x.ac))].map(n=>{const x=rows.filter(y=>y.ac===n);return{n,all:x.length,fresh:fresh(x,have).length,on:/cheq|check|sav|^account/i.test(n)}})};draw();$('ok').focus()}
+ for(const n of new Set(rows.map(x=>x.ac)))if(isCard(n)){const T=rows.filter(x=>x.ac===n),pay=T.filter(x=>/payment|paiement|thank you|merci/i.test(x.n+' '+(x.k||''))),buy=T.filter(x=>!pay.includes(x));if(pay.length?pay.every(x=>x.a<0)&&buy.filter(x=>x.a>0).length>buy.length/2:buy.length>4&&buy.every(x=>x.a>0))for(const x of T)x.a=-x.a}
+ const have=real&&S.demo?[]:S.tx;pend={name,real,skip,rows,ac:[...new Set(rows.map(x=>x.ac))].map(n=>{const x=rows.filter(y=>y.ac===n);return{n,all:x.length,fresh:fresh(x,have).length,on:/cheq|check|sav|^account/i.test(n)||isCard(n)}})};draw();$('ok').focus()}
 function commit(){const on=pend.ac.filter(a=>a.on).map(a=>a.n);if(!on.length){err='Tick at least one account to add.';return draw()}
  keep();if(pend.real&&S.demo){busy?.abort();busy=null;chat=[];const m=recall();S={demo:false,plan:m.plan,rules:m.rules,cats:[...new Set([...S.cats.slice(0,-2),...m.cats.filter(c=>!BASE.slice(-2).includes(c)),...BASE.slice(-2)])],open:{},tx:[]}}
  const N=fresh(pend.rows.filter(x=>on.includes(x.ac)),S.tx).map(x=>mk(x,S.rules));S.tx.push(...N);const mp=markPairs();pend=null;err='';if(!S.tx.length){S=JSON.parse(undo.pop());return draw()}
