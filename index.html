@@ -57,6 +57,7 @@ nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--deeper);display:fle
 .ed{background:var(--soft);border-radius:14px;padding:20px;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}.ed input:not([type=checkbox]),.ed select{width:100%}.ed fieldset,.ed>.row,.ed>.bad{grid-column:1/-1}.ed fieldset{border:2px solid var(--line);border-radius:10px;padding:14px;margin:0;display:grid;gap:12px;justify-items:start}.ed legend{font-weight:600;padding:0 6px}#chl{display:grid;gap:12px;width:100%}.chr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}@media(max-width:600px){.chr{grid-template-columns:minmax(0,1fr);padding-bottom:14px;border-bottom:1px solid var(--line)}.chr button{justify-self:start}}
 .mt{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.mt .num{text-align:right}.mt .num:last-child{font-weight:700}.mt.hd{font-weight:700;border-bottom:2px solid var(--line)}
 @media(max-width:600px){.mt{font-size:15px;gap:6px}.row>select{flex:1 1 40%}.key{gap:4px 18px}#flow{margin-top:14px}}
+.mt.tr{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.5fr);border-color:#ffffff40}.mt.tr small{display:block;font-weight:400;font-size:15px;white-space:normal}
 .log{display:grid;gap:14px;margin:20px 0}.msg{border-radius:16px 16px 16px 4px;padding:14px 18px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(100%,70ch);justify-self:start;background:var(--soft)}.msg.me{justify-self:end;background:var(--btn);color:var(--btnink);border-radius:16px 16px 4px 16px}
 .sug{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.sug button{text-align:left}#askf textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;min-height:92px;resize:vertical}
 .drop{border:3px dashed light-dark(#a98abb,#8b6aa0);background:var(--soft);border-radius:16px;padding:30px 24px;margin:20px 0;display:grid;gap:14px;justify-items:start}.drop.on{border-color:var(--sun);border-style:solid}
@@ -103,6 +104,7 @@ function sample(){
   for(const d of [2,6,10,13,17,21,24,26])add(CHQ,at(d),['Greenleaf Grocers','Corner Market','Greenleaf Grocers'][r()*3|0],-(48+r()*130));
   for(const d of [4,8,14,19,23,25])add(CHQ,at(d),['Lantern Coffee','Noodle House Restaurant','Slice Pizza'][r()*3|0],-(9+r()*48));
   for(const d of [7,16,22])add(CHQ,at(d),'Westside Fuel',-(52+r()*24));
+  add(SAV,at(14),'WWW TRF DDA - '+(1000+(r()*8999|0)),-350);add(SAV,at(9),'WWW TRF DDA - '+(1000+(r()*8999|0)),-500);add(CHQ,at(9),'WWW TRF CR - '+(1000+(r()*8999|0)),500);
   add(CHQ,at(11),'Maple Pharmacy',-(18+r()*40));add(CHQ,at(18),'Paws Pet Supply',-(45+r()*30));
  }
  for(const d of ['2026-09-18','2026-10-02','2026-10-16','2026-10-30','2026-11-13','2026-11-27','2026-12-11','2026-12-24'])add(CHQ,d,'Payroll Summit Design',1585.4);
@@ -111,8 +113,10 @@ function sample(){
  return o.filter(x=>x.d>='2026-09-15'&&x.d<='2026-12-26')}
 const ALL=sample();
 // Category for a payee: what was taught, then a similar taught payee, then a starter guess. g=1 marks a guess.
-function guess(x,rules){const k=keyOf(x.n);if(Object.hasOwn(rules,k))return{c:rules[k],g:0};
- const w=k.split(' '),near=new Set;if(!/CHEQUE/.test(k))for(const r in rules){const v=r.split(' ');if(v[0]===w[0]&&(v[1]&&w[1]?v[1]===w[1]:w[0].length>4))near.add(rules[r])}
+const amtKey=t=>keyOf(t.n)+' @$'+t.a.toFixed(2),isAmt=k=>/ @\$-?\d+\.\d\d$/.test(k),hits=(t,k)=>isAmt(k)?amtKey(t)===k:keyOf(t.n)===k;
+const ruleName=k=>{const m=k.match(/^(.*) @\$(-?)(\d+\.\d\d)$/);return m?`${m[1]}, ${money(+m[3])} ${m[2]?'out':'in'}`:k};
+function guess(x,rules){const k=keyOf(x.n);if(Object.hasOwn(rules,amtKey(x)))return{c:rules[amtKey(x)],g:0};if(Object.hasOwn(rules,k))return{c:rules[k],g:0};
+ const w=k.split(' '),near=new Set;if(!/CHEQUE/.test(k))for(const r in rules){if(isAmt(r))continue;const v=r.split(' ');if(v[0]===w[0]&&(v[1]&&w[1]?v[1]===w[1]:w[0].length>4))near.add(rules[r])}
  if(near.size===1)return{c:[...near][0],g:1};
  const h=HINT.find(h=>h[0].test(x.n))||HINT.find(h=>h[0].test(x.k||''));return h?{c:h[1],g:1}:{c:'',g:0}}
 const uid=()=>crypto.randomUUID().slice(0,18);
@@ -121,15 +125,30 @@ const PLAN=()=>({ov:{},add:[],floor:500,h:3});
 const MEM='hm-learned-v1';
 const recall=()=>{try{const m=JSON.parse(localStorage.getItem(MEM));return{rules:m?.rules||{},cats:m?.cats||[],plan:m?.plan||PLAN()}}catch{return{rules:{},cats:[],plan:PLAN()}}};
 const save=()=>{if(LIVE&&base){clearTimeout(saveT);saveT=setTimeout(sync,700)}};
-function learn(k,c){S.rules[k]=c;let n=0;for(const t of S.tx){if(keyOf(t.n)===k){if(!t.one||!t.c){t.c=c;t.g=0;t.one=0;n++}}else if(!t.one&&(t.g||!t.c))Object.assign(t,guess(t,S.rules))}return n}
+function learn(k,c){const trfPair=new Set(pairs().flat());S.rules[k]=c;let n=0;for(const t of S.tx){if(hits(t,k)){if(isAmt(k)?!(t.one&&t.c==='Transfer'&&c!=='Transfer'&&trfPair.has(t)):(!t.one||!t.c)&&!Object.hasOwn(S.rules,amtKey(t))){t.c=c;t.g=0;t.one=0;n++}}else if(!t.one&&(t.g||!t.c))Object.assign(t,guess(t,S.rules))}return n}
 let S={demo:true,plan:{ov:{'Chequing|PAYROLL SUMMIT DESIGN|i':{ch:[{d:'2027-01-01',a:1462.15},{d:'2027-10-15',a:1585.4}],yr:true}},add:[{id:'u1',n:'Family trip',ac:CHQ,a:-1900,f:'once',d:'2027-02-12'}],floor:500,h:3},rules:{},cats:[...BASE],open:{[CHQ]:3120.55,[SAV]:14200},tx:ALL.filter(x=>x.d<='2026-12-22').map(x=>mk(x,{}))};
 if(LIVE)S={demo:false,plan:PLAN(),rules:{},cats:[...BASE],open:{},tx:[]};
 let month='2026-12',undo=[],find='',fAc='',fCat='',lim=60,pend=null,err='',tm;
 
 const spend=t=>t.a<0&&t.c!=='Transfer',inM=m=>S.tx.filter(t=>t.d.slice(0,7)===m),months=()=>[...new Set(S.tx.map(t=>t.d.slice(0,7)))].sort();
 const accts=()=>[...new Set(S.tx.map(t=>t.ac))].sort(),lastDay=()=>S.tx.reduce((m,t)=>t.d>m?t.d:m,'');
-const todo=()=>{const g={};for(const t of S.tx)if(!t.c)(g[keyOf(t.n)]??=[]).push(t);return Object.entries(g)};
-const unsure=()=>{const g={};for(const t of S.tx)if(t.c&&t.g)(g[keyOf(t.n)]??=[]).push(t);return Object.entries(g).sort((a,b)=>b[1].length-a[1].length)};
+// ---- Transfers: a minus in one account and the same plus in another within 4 days are two halves of one move ----
+const days=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8))/864e5;
+const isTrf=t=>{const w=t.n+' '+(t.k||'');return /\b(trf|tfr|xfer|transfer)\b/i.test(w)&&!/\be[- ]?(transfer|trf|tfr)|interac|autodeposit/i.test(w)};
+const openT=t=>!(t.one&&t.c&&t.c!=='Transfer');
+function pairs(){
+ const ins={},cand=[];for(const t of S.tx)if(t.a>0&&openT(t))(ins[t.a.toFixed(2)]??=[]).push(t);
+ for(const o of S.tx)if(o.a<0&&openT(o))for(const i of ins[(-o.a).toFixed(2)]||[]){const g=Math.abs(days(i.d)-days(o.d));if(i.ac!==o.ac&&g<=4&&(isTrf(o)||isTrf(i)||o.c==='Transfer'||i.c==='Transfer'))cand.push([g-(isTrf(o)&&isTrf(i)?.5:0),o,i])}
+ const used=new Set,v=[];for(const [,o,i] of cand.sort((a,b)=>a[0]-b[0]||a[1].d.localeCompare(b[1].d)))if(!used.has(o)&&!used.has(i)){used.add(o).add(i);v.push([o,i])}
+ return v}
+const unmarked=()=>pairs().filter(p=>p.some(t=>t.c!=='Transfer'||!t.one));
+function markPairs(){const P=unmarked();for(const t of P.flat())Object.assign(t,{c:'Transfer',g:0,one:1});return P.length}
+// Transfers with no other half that nobody has decided on yet
+const loose=()=>{const m=new Set(pairs().flat());return S.tx.filter(t=>isTrf(t)&&!m.has(t)&&(!t.c||t.g||(t.c==='Transfer'&&!t.one&&!Object.hasOwn(S.rules,amtKey(t)))))};
+const looseGroups=()=>{const g={};for(const t of loose())(g[t.ac+'|'+amtKey(t)]??=[]).push(t);return Object.values(g).sort((a,b)=>b.length-a.length||Math.abs(sum(b))-Math.abs(sum(a)))};
+const trfTodo=()=>new Set([...loose(),...unmarked().flat()]);
+const todo=()=>{const g={},z=trfTodo();for(const t of S.tx)if(!t.c&&!z.has(t))(g[keyOf(t.n)]??=[]).push(t);return Object.entries(g)};
+const unsure=()=>{const g={},z=trfTodo();for(const t of S.tx)if(t.c&&t.g&&!z.has(t))(g[keyOf(t.n)]??=[]).push(t);return Object.entries(g).sort((a,b)=>b[1].length-a[1].length)};
 const opts=(v,all)=>`<option value="">${all||'Choose a category'}</option>`+S.cats.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('');
 
 // A regular bill: once a month, similar day and amount, in at least two earlier months
@@ -293,6 +312,15 @@ function calendar(L){const n=new Date(+month.slice(0,4),+month.slice(5),0).getDa
  const st=b=>b.now?(b.bad?'up':''):b.bad?'miss':'due';return `<div><div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<span>${d}</span>`).join('')}${Array.from({length:n},(_,i)=>{const b=D[i+1]||[];return `<div${i?'':` style="grid-column-start:${f+1}"`}>${i+1}${b.slice(0,2).map(x=>`<span title="${esc(x.n)}: ${esc(x.st)}">${chip(catOf(x),st(x))}</span>`).join('')}</div>`}).join('')}</div><div class="key">${L.some(b=>st(b)==='miss')?'<span>Dashed: not seen</span>':''}${L.some(b=>st(b)==='up')?'<span>Pink ring: price changed</span>':''}${L.some(b=>st(b)==='due')?'<span>Faded: still to come</span>':''}</div></div>`}
 const catOf=b=>(b.now||S.tx.find(t=>keyOf(t.n)===b.k)||{}).c||'';
 const V={
+transfers(){const P=pairs(),U=unmarked(),G=looseGroups(),n=G.reduce((a,g)=>a+g.length,0),L=lastDay(),F=S.tx.reduce((m,t)=>t.d<m?t.d:m,'9999'),lp=new Set(loose()),edge=t=>days(L)-days(t.d)<4||days(t.d)-days(F)<4;
+ const M=months().map(m=>{const p=P.filter(([o])=>o.d.startsWith(m)),l=[...lp].filter(t=>t.d.startsWith(m));return{m,n:p.length,v:-sum(p.map(x=>x[0])),l:l.length,o:-sum(l.filter(t=>t.a<0)),i:sum(l.filter(t=>t.a>0))}});
+ const head=U.length?`${U.length} matching transfer${U.length>1?'s':''} found`:n?`${n} transfer${n>1?'s':''} without a match`:'Every transfer is accounted for';
+ return `<section class="band hero"><div class="in"><h1>${head}</h1><p style="margin:12px 0 20px">A minus in one account and the same amount arriving in another within four days is counted as one move, not as spending.</p>${U.length?`<button class="pri" id="mkp" style="background:var(--sun);color:#26102f;border-color:var(--sun);margin-bottom:22px">Mark ${U.length>1?`all ${U.length}`:'it'} as Transfer</button>`:''}
+ <div class="mt tr hd"><span>Month</span><span class="num">Matched</span><span class="num">Amount</span><span class="num">To check</span></div>${M.map(x=>`<div class="mt tr"><span>${mName(x.m)}</span><span class="num">${x.n}</span><span class="num">${round(x.v)}</span><span class="num">${x.l?`${x.l}<small>${[x.o?round(x.o)+' out':'',x.i?round(x.i)+' in':''].filter(Boolean).join(', ')}</small>`:'All clear'}</span></div>`).join('')}</div></section>
+ <section class="band"><div class="in"><h2>${n?'Where did these go?':'Nothing left to check'}</h2><p>${n?'No other account in the app shows the other half. Choose what each group was for. Use Transfer if the money is still theirs, such as an investment account that isn’t loaded.':'New transfers are matched each time you add a file. Any without a match will appear here.'}</p>
+ ${n?`<div class="list">${G.map(g=>`<div class="li"><div class="who">${chip(g[0].c)}<strong>${g.length>1?`${g.length} × `:''}${money(Math.abs(g[0].a))} ${g[0].a<0?'out of':'into'} ${esc(g[0].ac)}<small>${esc(g[0].n.replace(/[-#*\s]*\d+$/,''))}<br>${g.map(t=>dName(t.d)).sort((a,b)=>0).join(', ')}${g.some(edge)?'<br>The other half may be just outside this file.':''}</small></strong></div><span class="num">${money(sum(g))}</span><div class="pair"><select data-tg="${g.map(t=>S.tx.indexOf(t)).join(',')}" aria-label="Category for ${money(Math.abs(g[0].a))} ${g[0].a<0?'out of':'into'} ${esc(g[0].ac)}">${opts(g[0].c)}</select>${g[0].c?`<button data-ty="${g.map(t=>S.tx.indexOf(t)).join(',')}">Correct</button>`:''}</div></div>`).join('')}</div><p class="mute" style="margin-top:16px">A choice for a repeating amount is remembered for the next time that amount appears. For one odd date in a group, change it in Activity.</p>`:''}
+ ${P.length?`<details class="sec"><summary>Matched transfers (${P.length})</summary><div class="list" style="margin-top:0">${P.slice().sort((a,b)=>b[0].d.localeCompare(a[0].d)).map(([o,i])=>`<div class="cmp" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(o.ac)} to ${esc(i.ac)}<br><span class="mute">${dName(o.d)}${o.d===i.d?'':' to '+dName(i.d)}</span></span><span class="num">${money(i.a)}</span></div>`).join('')}</div><p class="mute" style="margin-top:14px">If a pair isn’t really a transfer, give either half a different category in Activity.</p></details>`:''}
+ <div class="row sec"><button data-go="review">Go to Review</button></div></div></section>`},
 ask(){const on=askOk&&sampler&&askErr!=='none';
  return `<section class="band"><div class="in"><h1>Ask about your money</h1><p style="margin-top:12px">Ask in your own words. Claude looks up the figures in this app and answers.</p>
  ${!askOk?`<div class="drop" style="border-style:solid"><strong>Before you turn this on</strong><p style="margin:0">To answer, Claude needs to see some of your information. Each question sends the parts that look relevant, such as payee names, dates, amounts, categories, balances and expected pay. It goes through your family’s Google script to Anthropic, which makes Claude. Your bank login and full account numbers aren’t sent. Until you turn this on, nothing is sent.</p><button class="pri" id="askon">Turn on questions</button></div>`
@@ -313,18 +341,19 @@ forecast(){const p=PJ=project(),nm=p.ac||'All accounts',eM=mName(p.end.slice(0,7
  <details class="sec"><summary>Every expected date (${p.ev.length})</summary><div class="list" style="margin-top:0">${p.ev.map(e=>`<div class="cmp" style="grid-template-columns:4em minmax(0,1fr) auto 6.5em"><span>${dName(e.d)}</span><span>${esc(e.n)}</span><span class="num">${e.a>0?'+':''}${money(e.a)}</span><span class="num">${p.known?round(e.b):''}</span></div>`).join('')}</div></details>
  <p class="mute" style="margin-top:24px">This is an estimate. It repeats what has happened so far and spreads everyday spending evenly, so real days will vary. Irregular income isn’t counted.${p.ac?'':' Moves between your accounts cancel out.'}</p></div></section>`},
 overview(){
- const T=inM(month),inc=sum(T.filter(t=>t.a>0&&t.c!=='Transfer')),out=-sum(T.filter(spend)),n=todo().length,q=unsure().length,bad=bills(month).filter(b=>b.bad),k=inc-out,MO=mName(month).split(' ')[0];
+ const T=inM(month),inc=sum(T.filter(t=>t.a>0&&t.c!=='Transfer')),out=-sum(T.filter(spend)),n=todo().length,q=unsure().length,tl=trfTodo().size,bad=bills(month).filter(b=>b.bad),k=inc-out,MO=mName(month).split(' ')[0];
  const go=(v,c,t)=>`<button data-go="${v}">${c}<span>${t}</span>${I('M9 6l6 6-6 6')}</button>`,nav=(p,k)=>`<span class="ic" style="--c:${k}">${I(p)}</span>`;
  return `<section class="band hero"><div class="in">${monthBar()}<h1>${k>=0?`${round(k)} left over from ${MO}`:`${MO} is ${round(-k)} over what came in`}</h1><p style="margin:10px 0 0">${round(inc)} came in and ${round(out)} went out. Moves between your own accounts aren’t counted.</p>
  <div class="key" id="flowk"></div><div class="flow" id="flow"></div></div></section>
  <section class="band"><div class="in two"><div><h2>Balances</h2><p class="mute">On ${dName(lastDay())}</p>${accts().map(a=>`<div class="acct"><div>${esc(a)}<div class="big num">${S.open[a]==null?'—':money(S.open[a]+sum(S.tx.filter(t=>t.ac===a)))}</div>${S.open[a]==null?'<span class="mute">Enter it under Forecast</span>':''}</div>${S.open[a]==null?'':spark(a)}</div>`).join('')}</div>
- <div><h2>${n||q||bad.length?'Needs a look':'All caught up'}</h2><p class="mute">${n||q||bad.length?'Start at the top.':'Nothing needs your attention.'}</p><div class="todo">${n?go('review',chip(''),`${n} new ${n>1?'payees need':'payee needs'} a category`):''}${q?go('review',nav(NI.review,'#9ddb5f'),`${q} guessed categor${q>1?'ies':'y'} to confirm`):''}${bad.map(b=>go('bills',nav(NI.bills,'#ff7f9b'),`${esc(b.n)}: ${esc(b.st[0].toLowerCase()+b.st.slice(1))}`)).join('')}${go('report',nav(NI.report,'#bda6ff'),`Read the ${MO} report`)}${go('forecast',nav(NI.forecast,'#ffc83d'),'See the next few months')}</div></div></div></section>`},
+ <div><h2>${n||q||tl||bad.length?'Needs a look':'All caught up'}</h2><p class="mute">${n||q||tl||bad.length?'Start at the top.':'Nothing needs your attention.'}</p><div class="todo">${tl?go('transfers',nav(NI.transactions,'#d5d9e6'),`${tl} transfer${tl>1?'s':''} to check`):''}${n?go('review',chip(''),`${n} new ${n>1?'payees need':'payee needs'} a category`):''}${q?go('review',nav(NI.review,'#9ddb5f'),`${q} guessed categor${q>1?'ies':'y'} to confirm`):''}${bad.map(b=>go('bills',nav(NI.bills,'#ff7f9b'),`${esc(b.n)}: ${esc(b.st[0].toLowerCase()+b.st.slice(1))}`)).join('')}${go('report',nav(NI.report,'#bda6ff'),`Read the ${MO} report`)}${go('forecast',nav(NI.forecast,'#ffc83d'),'See the next few months')}</div></div></div></section>`},
 review(){const L=todo(),Q=unsure(),K=Object.entries(S.rules).sort((a,b)=>a[0].localeCompare(b[0]));
  const row=([k,t],q)=>`<div class="li"><div class="who">${chip(q?t[0].c:'')}<strong>${esc(t[0].n)}<small>${t.length} transaction${t.length>1?'s':''}, latest ${dName(t.map(x=>x.d).sort().pop())}</small></strong></div><span class="num">${money(sum(t))}</span><div class="pair"><select data-key="${esc(k)}" aria-label="Category for ${esc(t[0].n)}">${opts(q?t[0].c:'')}</select>${q?`<button data-yes="${esc(k)}" aria-label="${esc(t[0].n)} is ${esc(t[0].c)}, correct">Correct</button>`:''}</div></div>`;
- return `<section class="band"><div class="in"><h1>${L.length?'New payees to sort':Q.length?'Guesses to confirm':'Everything is sorted'}</h1><p style="margin-top:12px">${L.length||Q.length?'Choose or confirm a category once. The app remembers it for every transaction from that payee, and uses it to guess similar ones.':'New payees will appear here after you add your next file.'}</p>
+ const tn=loose().length,tu=unmarked().length;
+ return `<section class="band"><div class="in">${tn||tu?`<div class="todo" style="margin-bottom:34px"><button data-go="transfers"><span class="ic" style="--c:#d5d9e6">${I(NI.transactions)}</span><span>${tu?`${tu} matching transfer${tu>1?'s':''} found${tn?', ':''}`:''}${tn?`${tn} without a match`:''}. Do these first.</span>${I('M9 6l6 6-6 6')}</button></div>`:''}<h1>${L.length?'New payees to sort':Q.length?'Guesses to confirm':'Everything is sorted'}</h1><p style="margin-top:12px">${L.length||Q.length?'Choose or confirm a category once. The app remembers it for every transaction from that payee, and uses it to guess similar ones.':'New payees will appear here after you add your next file.'}</p>
  ${L.length?`<div class="list">${L.map(x=>row(x)).join('')}</div>`:''}
  ${Q.length?`${L.length?'<h2 style="margin-top:36px">Guesses to confirm</h2>':''}<p>Change any that are wrong, then confirm the rest together.</p><button class="pri" id="allok">Confirm all ${Q.length}</button><div class="list">${Q.map(x=>row(x,1)).join('')}</div>`:''}
- <h2 style="margin-top:36px">What the app has learned</h2>${K.length?`<p>${K.length} payee${K.length>1?'s':''}. ${S.demo?'These are from the sample and won’t be kept.':'Saved for the whole family.'}</p><details><summary>Show and change them</summary><div class="list">${K.map(([k,c])=>`<div class="li"><strong>${esc(k)}</strong><span></span><div class="pair"><select data-key="${esc(k)}" aria-label="Learned category for ${esc(k)}">${opts(c)}</select><button data-forget="${esc(k)}" aria-label="Forget ${esc(k)}">Forget</button></div></div>`).join('')}</div></details>`:'<p>Nothing yet. It learns each time you choose or confirm a category.</p>'}
+ <div class="row" style="margin-top:36px"><button data-go="transfers">See transfers between accounts</button></div><h2 style="margin-top:36px">What the app has learned</h2>${K.length?`<p>${K.length} payee${K.length>1?'s':''}. ${S.demo?'These are from the sample and won’t be kept.':'Saved for the whole family.'}</p><details><summary>Show and change them</summary><div class="list">${K.map(([k,c])=>`<div class="li"><strong>${esc(ruleName(k))}</strong><span></span><div class="pair"><select data-key="${esc(k)}" aria-label="Learned category for ${esc(ruleName(k))}">${opts(c)}</select><button data-forget="${esc(k)}" aria-label="Forget ${esc(k)}">Forget</button></div></div>`).join('')}</div></details>`:'<p>Nothing yet. It learns each time you choose or confirm a category.</p>'}
  <h2 style="margin-top:36px">Add your own category</h2><form id="newcat" class="row"><input id="catname" aria-label="Category name" maxlength="30" placeholder="For example, Travel"><button>Add category</button></form></div></section>`},
 transactions(){return `<section class="band"><div class="in"><h1>Transactions</h1><div class="row" style="margin-top:18px"><input id="q" type="search" aria-label="Search payee or amount" placeholder="Search payee or amount" value="${esc(find)}" style="flex:1 1 240px"><select id="fm" aria-label="Month"><option value="">All months</option>${months().reverse().map(m=>`<option value="${m}"${m===fMon?' selected':''}>${mName(m)}</option>`).join('')}</select><select id="fa" aria-label="Account"><option value="">All accounts</option>${accts().map(a=>`<option${a===fAc?' selected':''}>${esc(a)}</option>`).join('')}</select><select id="fc" aria-label="Filter by category">${opts(fCat,'All categories')}<option value="-"${fCat==='-'?' selected':''}>Not sorted yet</option><option value="?"${fCat==='?'?' selected':''}>Guessed, not confirmed</option></select></div><div id="tl"></div></div></section>`},
 bills(){const L=bills(month);return `<section class="band hero"><div class="in two"><div>${monthBar()}<h1>${L.length?`${L.filter(b=>b.bad).length||'No'} regular bill${L.filter(b=>b.bad).length===1?' needs':'s need'} a look`:'Not enough history yet'}</h1><p style="margin:12px 0 0">${L.length?`${L.length} regular deductions, about ${round(-sum(L))} a month.`:'A bill counts as regular once it shows up in two earlier months.'}</p></div>${L.length?calendar(L):''}</div></section>
@@ -349,12 +378,13 @@ const view=()=>V[location.hash.slice(1)]?location.hash.slice(1):'overview';
 function list(){const q=find.toLowerCase(),L=S.tx.map((t,i)=>[t,i]).filter(([t])=>(!q||t.n.toLowerCase().includes(q)||Math.abs(t.a).toFixed(2).includes(q.replace(/[$,]/g,'')))&&(!fMon||t.d.startsWith(fMon))&&(!fAc||t.ac===fAc)&&(!fCat||(fCat==='-'?!t.c:fCat==='?'?t.c&&t.g:t.c===fCat))).sort((a,b)=>b[0].d.localeCompare(a[0].d));
  $('tl').innerHTML=`<p class="mute" style="margin:16px 0 0">${L.length} transactions, net ${money(sum(L.map(x=>x[0])))}</p><div class="list">${L.slice(0,lim).map(([t,i],x)=>`${x&&L[x-1][0].d===t.d?'':`<h2 class="day">${new Date(U(t.d)).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'})}</h2>`}<div class="li"><div class="who">${chip(t.c)}<strong>${esc(t.n)}<small>${esc(t.ac)}${t.c&&t.g?', guessed':''}</small></strong></div><span class="num">${t.a>0?'+':''}${money(t.a)}</span><select id="t${i}" data-t="${i}" aria-label="Category for ${esc(t.n)}, ${dName(t.d)}">${opts(t.c)}</select></div>`).join('')}</div>${L.length>lim?'<button id="more" style="margin-top:18px">Show more</button>':''}`}
 function draw(){save();if(view()==='ask'&&askOk)useAsk();const v=view(),f=document.activeElement?.id,M=months();if(!M.includes(month))month=M[M.length-1];
- const PH=['overview','review','transactions','forecast'],nr=todo().length+unsure().length,link=([k,l],x='')=>`<a class="${x}" href="#${k}"${k===v?' aria-current="page"':''}>${I(NI[k])}<span>${l}</span>${k==='review'&&nr?`<span class="n" aria-label="${nr} to check">${nr}</span>`:''}</a>`;
- $('nav').innerHTML=TABS.map(t=>link(t,PH.includes(t[0])?'':'x')).join('')+`<button id="moreb" aria-expanded="false" aria-controls="mores"${PH.includes(v)||v==='add'?'':' style="color:var(--sun)"'}>${I(NI.more)}<span>More</span></button>`;
+ const PH=['overview','review','transactions','forecast'],nr=todo().length+unsure().length+looseGroups().length+(unmarked().length?1:0),link=([k,l],x='')=>`<a class="${x}" href="#${k}"${(k===v||(k==='review'&&v==='transfers'))?' aria-current="page"':''}>${I(NI[k])}<span>${l}</span>${k==='review'&&nr?`<span class="n" aria-label="${nr} to check">${nr}</span>`:''}</a>`;
+ $('nav').innerHTML=TABS.map(t=>link(t,PH.includes(t[0])?'':'x')).join('')+`<button id="moreb" aria-expanded="false" aria-controls="mores"${PH.includes(v)||v==='add'||v==='transfers'?'':' style="color:var(--sun)"'}>${I(NI.more)}<span>More</span></button>`;
  $('mores').hidden=true;$('mores').innerHTML=TABS.filter(t=>!PH.includes(t[0])).map(t=>link(t)).join('');
  if(LIVE){if(!$('sync'))$('note').innerHTML='<span id="sync" role="status"></span><button id="lockb">Lock</button>';say()}else $('note').textContent='Sample: every transaction here is invented.';
  if(LIVE&&!S.tx.length&&v!=='ask'&&v!=='review'){$('app').innerHTML=V.add();return}
  $('app').innerHTML=V[v]();if(v==='transactions')list();if(v==='forecast')chart();if(v==='overview')flow();if(f&&$(f))$(f).focus({preventScroll:true})}
+function sortGroup(ix,c){keep();const g=ix.map(i=>S.tx[i]);if(g.length>1)S.rules[amtKey(g[0])]=c;for(const t of g)Object.assign(t,{c,g:0,one:g.length>1?0:1});draw();toast(`${g.length>1?g.length+' transfers':'Transfer'} set to ${c}`)}
 const keep=()=>{undo.push(JSON.stringify(S));if(undo.length>30)undo.shift()};
 let extra=null;
 function toast(m,b,fn){extra=fn;$('toast').innerHTML=`<span>${esc(m)}</span>${b?`<button id="tx">${esc(b)}</button>`:''}<button id="un">Undo</button>`;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,14000)}
@@ -377,8 +407,8 @@ function load(text,name,real){
  const have=real&&S.demo?[]:S.tx;pend={name,real,skip,rows,ac:[...new Set(rows.map(x=>x.ac))].map(n=>{const x=rows.filter(y=>y.ac===n);return{n,all:x.length,fresh:fresh(x,have).length,on:/cheq|check|sav|^account/i.test(n)}})};draw();$('ok').focus()}
 function commit(){const on=pend.ac.filter(a=>a.on).map(a=>a.n);if(!on.length){err='Tick at least one account to add.';return draw()}
  keep();if(pend.real&&S.demo){busy?.abort();busy=null;chat=[];const m=recall();S={demo:false,plan:m.plan,rules:m.rules,cats:[...new Set([...S.cats.slice(0,-2),...m.cats.filter(c=>!BASE.slice(-2).includes(c)),...BASE.slice(-2)])],open:{},tx:[]}}
- const N=fresh(pend.rows.filter(x=>on.includes(x.ac)),S.tx).map(x=>mk(x,S.rules));S.tx.push(...N);pend=null;err='';if(!S.tx.length){S=JSON.parse(undo.pop());return draw()}
- month=months().pop();fMon=fAc=fCat=find='';location.hash=todo().length||unsure().length?'review':'overview';draw();toast(`${N.length} transactions added, ${N.filter(t=>t.c).length} sorted for you`)}
+ const N=fresh(pend.rows.filter(x=>on.includes(x.ac)),S.tx).map(x=>mk(x,S.rules));S.tx.push(...N);const mp=markPairs();pend=null;err='';if(!S.tx.length){S=JSON.parse(undo.pop());return draw()}
+ month=months().pop();fMon=fAc=fCat=find='';location.hash=loose().length?'transfers':todo().length||unsure().length?'review':'overview';draw();toast(`${N.length} transactions added, ${N.filter(t=>t.c).length} sorted for you${mp?`, ${mp} transfer${mp>1?'s':''} matched`:''}`)}
 const read=f=>{if(f)f.text().then(t=>load(t,f.name,true)).catch(()=>{err='That file couldn’t be opened. Try downloading it again.';draw()})};
 const demoCsv=()=>'Account Type,Account Number,Transaction Date,Cheque Number,Description 1,Description 2,CAD$,USD$\n'+ALL.filter(x=>x.d>='2026-12-01').map(x=>`${x.ac},,${+x.d.slice(5,7)}/${+x.d.slice(8)}/2026,,"${x.n}",,${x.a},`).join('\n');
 
@@ -408,13 +438,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
  else if(b.id==='try'){if(!S.demo){err='You’re looking at your own file. Refresh the page to go back to the invented sample.';draw()}else load(demoCsv(),'the invented December file',false)}
  else if(b.id==='ok')commit();else if(b.id==='no'){pend=null;draw()}
  else if(b.id==='un'){if(undo.length)S=JSON.parse(undo.pop());$('toast').hidden=true;draw()}
+ else if(b.id==='mkp'){keep();const n=markPairs();draw();toast(`${n} transfer${n>1?'s':''} marked`)}
+ else if(b.dataset.ty){const i=b.dataset.ty.split(',');sortGroup(i,S.tx[i[0]].c)}
  else if(b.dataset.yes){keep();const k=b.dataset.yes,c=S.tx.find(t=>t.g&&keyOf(t.n)===k).c;learn(k,c);draw();toast('Learned as '+c)}
- else if(b.dataset.forget){keep();const k=b.dataset.forget;delete S.rules[k];for(const t of S.tx)if(keyOf(t.n)===k&&!t.one)Object.assign(t,guess(t,S.rules));draw();document.querySelector('details')?.setAttribute('open','');toast('Forgotten')}
+ else if(b.dataset.forget){keep();const k=b.dataset.forget;delete S.rules[k];for(const t of S.tx)if(hits(t,k)&&!t.one)Object.assign(t,guess(t,S.rules));draw();document.querySelector('details')?.setAttribute('open','');toast('Forgotten')}
  else if(b.id==='allok'){keep();const Q=unsure().map(([k,t])=>[k,t[0].c]);for(const [k,c] of Q)learn(k,c);draw();toast(Q.length+' payees learned')}
  else if(b.id==='tx'){$('toast').hidden=true;extra?.()}});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.key){if(!t.value)return draw();keep();const c=t.value,op=!!t.closest('details'),n=learn(d.key,c);draw();if(op)document.querySelector('details')?.setAttribute('open','');toast(`Learned as ${c}, ${n} transaction${n===1?'':'s'} updated`)}
+ else if(d.tg){if(t.value)sortGroup(d.tg.split(','),t.value)}
  else if(d.t){const i=d.t,x=S.tx[i],c=t.value,k=keyOf(x.n);keep();
+  if(c&&isTrf(x)){Object.assign(x,{c,g:0,one:1});save();list();toast('Changed only this one');$('t'+i)?.focus({preventScroll:true});return}
   if(!c){x.c='';x.g=0;x.one=1;save();list();toast('Category removed from this one')}
   else{x.one=0;const n=learn(k,c);save();list();toast(`Learned: ${x.n} is ${c}, ${n} updated`,n>1?'Only this one':'',()=>{S=JSON.parse(undo.pop());keep();Object.assign(S.tx[i],{c,g:0,one:1});draw();toast('Changed only this one')})}
   $('t'+i)?.focus({preventScroll:true})}
@@ -442,6 +476,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lock
  const n=$('catname').value.trim();if(!n)return;if(S.cats.some(c=>c.toLowerCase()===n.toLowerCase())){toast(n+' already exists');return}keep();S.cats.splice(-2,0,n);draw();$('catname').value='';toast(n+' added')});
 for(const k of ['dragover','dragleave','drop'])document.addEventListener(k,e=>{e.preventDefault();$('drop')?.classList.toggle('on',k==='dragover');if(k==='drop'&&view()==='add')read(e.dataTransfer.files[0])});
 addEventListener('hashchange',()=>{edit=null;draw();scrollTo(0,0)});
+if(S.demo)markPairs();
 // ---------- Family copy: the Sheet holds the data, this page holds a working copy ----------
 let tok=null;try{tok=sessionStorage.getItem('hm-token')||localStorage.getItem('hm-token')}catch{}
 async function call(b,{signal,ms=45000}={}){const c=new AbortController,t=setTimeout(()=>c.abort(),ms);signal?.addEventListener('abort',()=>c.abort());
