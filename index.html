@@ -357,7 +357,8 @@ ask(){const on=askOk&&sampler&&askErr!=='none';
  <p class="mute" style="margin-top:20px">Answers can be wrong, so check anything important against your transactions. This chat isn’t saved and can’t change your data.</p>`}</div></section>`},
 forecast(){const far=project({h:120}),p=PJ=project(),nm=p.ac||'All accounts',fl=S.plan.floor;
  const card=p.ac&&isCard(p.ac),head=card?(p.known?`${round(Math.max(0,-p.start))} owed on ${nm}`:`Enter the amount owed on ${nm}`):!p.known?`Enter ${p.ac?'the balance for '+nm:'your balances'} to see ahead`:p.neg?`${nm} could go below zero around ${dName(p.neg.d)}`:p.below?`${nm} could dip below ${round(fl)} around ${dName(p.below.d)}`:`${nm} stay${p.ac?'s':''} above ${round(Math.max(fl,0))} for ${p.h} days`;
- return `<section class="band hero"><div class="in"><div class="row" style="margin-bottom:20px"><label>Account<select id="fcac"><option value="">All accounts</option>${accts().map(a=>`<option${a===p.ac?' selected':''}>${esc(a)}</option>`).join('')}</select></label><label>Warn me below<input id="floor" inputmode="decimal" value="${fl}" style="width:8em"></label></div>
+ const af=edit==='acct'?`<section class="band"><div class="in"><form class="ed" id="acf" style="margin:0"><h2 style="grid-column:1/-1;margin:0">Add a card or account</h2><label class="f">Type<select id="act">${['Visa','Mastercard','Chequing','Savings'].map(x=>`<option>${x}</option>`).join('')}</select></label><label class="f">Last 4 digits<input id="acn" inputmode="numeric" maxlength="4" autocomplete="off" required></label><label class="f">Start from<input id="acd" type="date" required value="${today()}"></label><label class="f"><span id="acl">Amount owed now</span><input id="acb" inputmode="decimal" autocomplete="off" required placeholder="0.00"></label><div class="row"><button class="pri">Save</button><button type="button" id="icancel">Cancel</button></div><p class="bad" id="acerr" role="alert" style="margin:0"></p></form></div></section>`:'';
+ return `${af}<section class="band hero"><div class="in"><div class="row" style="margin-bottom:20px"><label>Account<select id="fcac"><option value="">All accounts</option>${accts().map(a=>`<option${a===p.ac?' selected':''}>${esc(a)}</option>`).join('')}</select></label><button id="acadd" style="align-self:end;background:transparent;border-color:#ffffff59">Add a card or account</button><label>Warn me below<input id="floor" inputmode="decimal" value="${fl}" style="width:8em"></label></div>
  <h1>${esc(head)}</h1><p style="margin:12px 0 0">${p.known?`From ${round(p.start)} on ${dName(p.L)} to about ${round(p.pts[p.pts.length-1].b)} by ${dName(p.end)}, ${p.end.slice(0,4)}.`:`The bank file doesn’t include balances. Enter what your bank showed at the end of ${dName(p.L)}.${p.A.some(a=>isCard(a)&&S.open[a]==null)?' For a card, enter the amount owed.':''}`}</p>
  <div class="spans" role="group" aria-label="How far to look ahead">${SPANS.map((n,k)=>{const z=far.Z[k];return `<button data-sp="${n}" aria-pressed="${n===p.h}"><span>${n} days</span>${p.known?`<b class="${z.b<fl&&!card?'lo':''}">${round(z.b)}</b>`:''}<span>${dName(z.d)}</span></button>`}).join('')}</div>
  ${p.known?'<div id="chart" class="chart"></div>':`<div class="row" style="margin-top:16px">${p.A.filter(a=>S.open[a]==null).map((a,i)=>`<label>${esc(a)} ${isCard(a)?'amount owed':'balance'}<input id="bn${i}" data-bn="${esc(a)}" inputmode="decimal" placeholder="0.00"></label>`).join('')}</div>`}</div></section>
@@ -397,7 +398,7 @@ add(){return `<section class="band"><div class="in"><h1>Add a bank file</h1><p s
  <div class="drop" id="drop"><strong>Drop the CSV here, or</strong><div class="row"><button class="pri" id="pick">Choose a file</button>${LIVE?'':'<button id="try">Try an invented file</button>'}</div><input type="file" id="file" accept=".csv,text/csv" hidden><span class="mute">${LIVE?'The transactions are saved to your family’s Google Sheet. Only the last four digits of account numbers are kept.':'This is the sample. Nothing is saved.'}</span></div>
  ${err?`<p class="bad" role="alert">${esc(err)}</p>`:''}
  ${pend?`<h2>Found in ${esc(pend.name)}</h2>${pend.ac.map((a,i)=>`<label class="chk"><input type="checkbox" id="ac${i}" data-ac="${i}"${a.on?' checked':''}><span><strong>${esc(a.n)}</strong><br>${a.fresh} new, ${a.all-a.fresh} already in the app${a.early?`, ${a.early} from before the start date left out`:''}</span></label>${a.ask?`<label class="f frm">Start ${esc(a.n)} from<input type="date" id="fr${i}" data-fr="${i}" value="${a.from}"><span class="mute" style="font-weight:400">Leave empty to include everything. The app remembers this for later files.</span></label>`:''}`).join('')}${pend.skip?`<p class="bad">${pend.skip} row${pend.skip>1?'s':''} couldn’t be read and will be left out (no Canadian amount or no date).</p>`:''}${pend.real&&S.demo?'<p>The invented transactions will be cleared first.</p>':''}<div class="row"><button class="pri" id="ok">Add transactions</button><button id="no">Cancel</button></div>`:''}
- ${S.tx.length?'':'<!--'}<h2 style="margin-top:36px">Starting balances</h2><p>The balance in each account just before its first transaction here. If the balance shown then matches your bank, nothing is missing.</p><div class="figs">${accts().map((a,i)=>{const f=S.tx.filter(t=>t.ac===a).map(t=>t.d).sort()[0]||S.plan.ov['from|'+a]?.from;return `<label class="f">${esc(a)}, before ${dName(f)}<input id="ob${i}" data-ob="${esc(a)}" inputmode="decimal" value="${S.open[a]??''}"></label>`}).join('')}</div>${S.tx.length?'':'-->'}</div></section>`}};
+ ${S.tx.length?'':'<!--'}<h2 style="margin-top:36px">Starting balances</h2><p>The balance in each account just before its first transaction here. If the balance shown then matches your bank, nothing is missing.</p><div class="figs">${accts().map((a,i)=>{const f=S.tx.filter(t=>t.ac===a).map(t=>t.d).sort()[0]||S.plan.ov['from|'+a]?.from;return `<label class="f">${esc(a)}, before ${dName(f)}<input id="ob${i}" data-ob="${esc(a)}" inputmode="decimal" value="${S.open[a]??''}">${S.tx.some(t=>t.ac===a)?'':`<button type="button" data-rma="${esc(a)}">Remove this account</button>`}</label>`}).join('')}</div>${S.tx.length?'':'-->'}</div></section>`}};
 let fMon='';
 const TABS=[['overview','Overview'],['review','Review'],['transactions','Activity'],['bills','Bills'],['report','Report'],['forecast','Forecast'],['ask','Ask']];
 const view=()=>V[location.hash.slice(1)]?location.hash.slice(1):'overview';
@@ -426,6 +427,7 @@ const same=t=>[t.ac,t.d,t.n,t.a].join('|');
 // An account can start from a chosen date. It is remembered, so later files leave out anything earlier too.
 const today=()=>{const n=new Date();return n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())},since=(a,t)=>!a.from||t.d>=a.from;
 function tally(a,rows,have){const x=rows.filter(y=>y.ac===a.n),y=x.filter(t=>since(a,t));a.early=x.length-y.length;a.all=y.length;a.fresh=fresh(y,have).length;return a}
+const sameAc=(name,n4)=>n4&&accts().find(a=>a.endsWith(' ending '+n4)&&isCard(a)===isCard(name))||name;
 function fresh(rows,have){const c={};for(const t of have)c[same(t)]=(c[same(t)]||0)+1;return rows.filter(t=>c[same(t)]>0?(c[same(t)]--,false):true)}
 function load(text,name,real){
  err='';pend=null;const R=parse(text.replace(/^\ufeff/,'')),H=(R.shift()||[]).map(h=>h.trim().toLowerCase()),col=re=>H.findIndex(h=>re.test(h));
@@ -435,7 +437,7 @@ function load(text,name,real){
  const rows=[];for(const r of R){const day=isoDate(r[d]),a=num(r[am]);if(!day||isNaN(a)){skip++;continue}
   const t=(ty<0?'Account':r[ty]||'Account').trim(),n4=no<0?'':(r[no]||'').replace(/\D/g,'').slice(-4),one=(r[d1]||'').trim(),two=d2<0?'':(r[d2]||'').trim();
   let n=two||one||'No description';const cq=chq<0?'':(r[chq]||'').trim();if(cq&&!n.includes(cq))n=/cheque/i.test(n)?n+' '+cq:'Cheque '+cq+(two?' '+two:'');
-  rows.push({ac:(LIVE||ids[t].size>1)&&n4?`${t} ending ${n4}`:t,d:day,n,a,k:one})}
+  rows.push({ac:sameAc((LIVE||ids[t].size>1)&&n4?`${t} ending ${n4}`:t,n4),d:day,n,a,k:one})}
  if(!rows.length){err='No transactions with a date and a Canadian amount were found in this file.';return draw()}
  for(const n of new Set(rows.map(x=>x.ac)))if(isCard(n)){const T=rows.filter(x=>x.ac===n),pay=T.filter(x=>/payment|paiement|thank you|merci/i.test(x.n+' '+(x.k||''))),buy=T.filter(x=>!pay.includes(x));if(pay.length?pay.every(x=>x.a<0)&&buy.filter(x=>x.a>0).length>buy.length/2:buy.length>4&&buy.every(x=>x.a>0))for(const x of T)x.a=-x.a}
  const have=real&&S.demo?[]:S.tx;pend={name,real,skip,rows,have,ac:[...new Set(rows.map(x=>x.ac))].map(n=>{const kept=!(real&&S.demo)&&S.plan.ov['from|'+n]?.from,neu=!have.some(t=>t.ac===n);return tally({n,ask:!!kept||neu,from:kept||(neu&&isCard(n)?today():''),on:/cheq|check|sav|^account/i.test(n)||isCard(n)},rows,have)})};draw();$('ok').focus()}
@@ -465,6 +467,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
  else if(b.dataset.new){edit='new'+b.dataset.new;draw();$('in').focus()}
  else if(b.id==='chadd'){$('chl').insertAdjacentHTML('beforeend',chRow());$('chl').lastElementChild.querySelector('input').focus()}
  else if(b.classList.contains('chx')){b.closest('.chr').remove();$('chadd').focus()}
+ else if(b.id==='acadd'){edit='acct';draw();scrollTo(0,0);$('acn').focus()}
+ else if(b.dataset.rma){keep();const a=b.dataset.rma;delete S.plan.ov['from|'+a];delete S.open[a];if(fcAc===a)fcAc=null;draw();toast(`${a} removed`)}
  else if(b.id==='icancel'){edit=null;draw()}
  else if(b.id==='idel'){keep();S.plan.add=S.plan.add.filter(x=>x.id!==edit);edit=null;draw();toast('Deleted')}
  else if(b.id==='ireset'){keep();delete S.plan.ov[edit];edit=null;draw();toast('Back to the app’s estimate')}
@@ -497,6 +501,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  else if(t.id==='small'){const n=num(t.value);if(n>0)small=n;draw()}
  else if(d.cn){const a=d.cn,v=t.value.trim();if(!v||v===a){t.value=a;return}keep();const o=S.cats.find(c=>c!==a&&c.toLowerCase()===v.toLowerCase());if(o)dropCat(a,o);else{const i=S.cats.indexOf(a);dropCat(a,v);S.cats.splice(i,0,v)}draw();openCats();toast(o?`Combined with ${o}`:`Renamed to ${v}`)}
  else if(t.id==='fm'){fMon=t.value;lim=60;list()}else if(t.id==='fa'){fAc=t.value;lim=60;list()}else if(t.id==='fc'){fCat=t.value;lim=60;list()}
+ else if(t.id==='act')$('acl').textContent=isCard(t.value)?'Amount owed now':'Balance now';
  else if(t.id==='fcac'){fcAc=t.value;edit=null;draw()}
  else if(t.id==='floor'){const n=num(t.value);if(isNaN(n)){t.value=S.plan.floor;return}S.plan.floor=n;draw()}
  else if(d.bn){let n=num(t.value);if(isNaN(n))return;if(isCard(d.bn))n=-Math.abs(n);keep();S.open[d.bn]=Math.round((n-sum(S.tx.filter(x=>x.ac===d.bn)))*100)/100;draw();toast('Balance saved')}
@@ -510,6 +515,10 @@ document.addEventListener('focusout',e=>{if(e.target.dataset?.nt)saveNote(e.targ
 document.addEventListener('input',e=>{if(e.target.id==='aq')draft=e.target.value;if(e.target.id==='q'){find=e.target.value;lim=60;list()}});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lockf'){login();return}
  if(e.target.id==='askf'){ask($('aq').value);return}
+ if(e.target.id==='acf'){const y=$('act').value,l=$('acn').value.trim(),bal=num($('acb').value),er=x=>{$('acerr').textContent=x};
+  if(!/^\d{4}$/.test(l))return er('Enter the last 4 digits, numbers only.');if(isNaN(bal))return er('Enter an amount. Use 0 if nothing is owed.');if(!$('acd').value)return er('Choose a start date.');
+  const n=`${y} ending ${l}`;if(accts().some(a=>a===n||(a.endsWith(' ending '+l)&&isCard(a)===isCard(n))))return er('That account is already in the app.');
+  keep();S.plan.ov['from|'+n]={from:$('acd').value};S.open[n]=Math.round((isCard(n)?-Math.abs(bal):bal)*100)/100;edit=null;fcAc=n;draw();toast(`${n} added`);return}
  if(e.target.id==='itf'){
   const a=Math.abs(num($('ia').value)),id=e.target.dataset.id,x=items().find(y=>y.id===id);if(!a){$('ierr').textContent='Enter an amount above zero.';return}
   const ch=[];for(const r of document.querySelectorAll('#chl .chr')){const d=r.querySelector('.cd').value,t=r.querySelector('.ca').value.trim(),n=num(t);if(!d&&!t)continue;if(!d||isNaN(n)||n<0){$('ierr').textContent='Each change needs a date and an amount.';return}ch.push({d,a:n})}
