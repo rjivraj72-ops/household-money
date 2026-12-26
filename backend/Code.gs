@@ -6,7 +6,7 @@
 
 const MAX_FAILURES = 10, LOCKOUT_SECONDS = 15 * 60;
 const HEAD = {
-  Transactions: ["ID", "Date", "Account", "Payee", "Type", "Amount", "Category", "Status"],
+  Transactions: ["ID", "Date", "Account", "Payee", "Type", "Amount", "Category", "Status", "Note"],
   Learned: ["Payee", "Category"],
   Settings: ["Key", "Value"]
 };
@@ -58,6 +58,10 @@ function tab(name) {
     s = ss.insertSheet(name);
     s.getRange(1, 1, 1, HEAD[name].length).setValues([HEAD[name]]);
     s.setFrozenRows(1);
+  } else {
+    // Sheets made before a column was added get its heading here.
+    const last = s.getRange(1, HEAD[name].length);
+    if (!last.getValue()) last.setValue(HEAD[name][HEAD[name].length - 1]);
   }
   return s;
 }
@@ -84,7 +88,7 @@ function replaceRows(name, rows, textCols) {
   writeRows(s, 2, rows, textCols);
   if (old > rows.length) s.getRange(2 + rows.length, 1, old - rows.length, HEAD[name].length).clearContent();
 }
-const TX_TEXT = [1, 2, 3, 4, 5, 7, 8];
+const TX_TEXT = [1, 2, 3, 4, 5, 7, 8, 9];
 
 function payload() {
   const settings = {};
@@ -92,9 +96,9 @@ function payload() {
   const rules = {};
   readRows("Learned").forEach(r => { if (r[0] && r[1]) rules[String(r[0])] = String(r[1]); });
   return {
-    ok: true,
+    ok: true, v: 2,
     rev: Number(props().getProperty("REV") || 0),
-    tx: readRows("Transactions").filter(r => r[0]).map(r => ({ id: String(r[0]), d: dateText(r[1]), ac: String(r[2]), n: String(r[3]), k: String(r[4]), a: Number(r[5]), c: String(r[6]), s: String(r[7]) })),
+    tx: readRows("Transactions").filter(r => r[0]).map(r => ({ id: String(r[0]), d: dateText(r[1]), ac: String(r[2]), n: String(r[3]), k: String(r[4]), a: Number(r[5]), c: String(r[6]), s: String(r[7]), m: String(r[8]) })),
     rules: rules, cats: settings.cats || null, open: settings.open || {}, plan: settings.plan || null,
     ask: !!props().getProperty("ANTHROPIC_API_KEY")
   };
@@ -105,7 +109,7 @@ function txRow(t) {
   if (!/^[\w-]{6,40}$/.test(t.id) || !/^\d{4}-\d\d-\d\d$/.test(t.d) || !isFinite(a)) throw new Error("bad_transaction");
   // A full account number never reaches the Sheet, even if a file is laid out oddly.
   const ac = String(t.ac || "").replace(/\d{5,}/g, m => m.slice(-4));
-  return [t.id, t.d, asText(ac.slice(0, 80)), asText(String(t.n || "").slice(0, 200)), asText(String(t.k || "").slice(0, 200)), Math.round(a * 100) / 100, asText(String(t.c || "").slice(0, 40)), asText(t.s || "")];
+  return [t.id, t.d, asText(ac.slice(0, 80)), asText(String(t.n || "").slice(0, 200)), asText(String(t.k || "").slice(0, 200)), Math.round(a * 100) / 100, asText(String(t.c || "").slice(0, 40)), asText(t.s || ""), asText(String(t.m || "").slice(0, 200))];
 }
 
 function save(p) {
@@ -121,7 +125,7 @@ function save(p) {
     set.forEach(x => { ch[x.id] = x; });
     const rows = readRows("Transactions").filter(r => r[0] && !gone[r[0]]).map(r => {
       const x = ch[r[0]];
-      return [r[0], dateText(r[1]), asText(r[2]), asText(r[3]), asText(r[4]), r[5], asText(x ? String(x.c || "").slice(0, 40) : r[6]), x ? String(x.s || "") : r[7]];
+      return [r[0], dateText(r[1]), asText(r[2]), asText(r[3]), asText(r[4]), r[5], asText(x ? String(x.c || "").slice(0, 40) : r[6]), x ? String(x.s || "") : r[7], asText(x && x.m !== undefined ? String(x.m).slice(0, 200) : r[8])];
     });
     replaceRows("Transactions", rows, TX_TEXT);
   }
