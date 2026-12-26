@@ -67,7 +67,7 @@ label.f{display:grid;gap:4px;font-weight:600}.chk{display:flex;gap:12px;align-it
 <script>
 {
 // The web app address from Apps Script (ends in /exec). Left empty, the page shows invented data.
-const API="";
+const API="https://script.google.com/macros/s/AKfycbxHRgFFBQ-b_PW5xUjaW-PyvBQvGHhB7QhsAIrWXaxauj93-MQkMVjWP6SscgxRXqvZwQ/exec";
 const LIVE=!!API;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
