@@ -201,7 +201,9 @@ function billsFound(m){
   out.push({ac:l.ac,on:(now||l).d,avg:Math.max(...am)>Math.min(...am)*1.03?-am.reduce((x,y)=>x+y,0)/am.length:0,n:l.n,k:keyOf(l.n),a:now?now.a:l.a,was:l.a,now,st,bad,day})}
  return out.sort((a,b)=>b.bad-a.bad||a.day-b.day)}
 
-const monthBar=()=>{const M=months(),i=M.indexOf(month);return `<div class="row mon"><button id="prev" aria-label="Previous month"${i<1?' disabled style="opacity:.4"':''}>‹</button><span>${mName(month)}</span><button id="next" aria-label="Next month"${i>=M.length-1?' disabled style="opacity:.4"':''}>›</button></div>`};
+// Overview keeps to the latest month and the two before it
+const last3=()=>months().slice(-3);
+const monthBar=(M=months())=>{const i=M.indexOf(month);return `<div class="row mon"><button id="prev" aria-label="Previous month"${i<1?' disabled style="opacity:.4"':''}>‹</button><span>${mName(month)}</span><button id="next" aria-label="Next month"${i>=M.length-1?' disabled style="opacity:.4"':''}>›</button></div>`};
 // Monthly report. A part month is compared with the same days of earlier full months.
 function report(m){
  const all=S.tx,first=all.reduce((a,t)=>t.d<a?t.d:a,'9999'),last=lastDay(),dim=k=>new Date(+k.slice(0,4),+k.slice(5),0).getDate();
@@ -366,14 +368,14 @@ async function viaBackend(H,{tools,signal}){
  throw{code:'too_many_steps'}}
 const SUG=['Where did most of our money go last month?','What are we spending on eating out?','Can we afford a $2,000 trip in March?','Which bills have gone up?'];
 // Balance over time for one account
-function spark(a){const by={};for(const t of S.tx)if(t.ac===a)by[t.d]=(by[t.d]||0)+t.a;let b=S.open[a];const f=S.tx.reduce((m,t)=>t.d<m?t.d:m,'9999'),L=lastDay(),P=[];for(let d=f;d<=L;d=plus(d,1)){b+=by[d]||0;P.push(b)}
+function spark(a){const by={};for(const t of S.tx)if(t.ac===a)by[t.d]=(by[t.d]||0)+t.a;let b=S.open[a];const f=S.tx.reduce((m,t)=>t.d<m?t.d:m,'9999'),L=lastDay(),P=[];const st=[f,(last3()[0]||f.slice(0,7))+'-01'].sort()[1];for(let d=f;d<=L;d=plus(d,1)){b+=by[d]||0;if(d>=st)P.push(b)}
  const hi=Math.max(...P),lo=Math.min(...P),X=i=>(i/(P.length-1||1)*100).toFixed(2),Y=v=>(4+(hi-v)/((hi-lo)||1)*44).toFixed(1),l=P.map((v,i)=>i?`H${X(i)}V${Y(v)}`:`M0 ${Y(v)}`).join('');
- return `<svg viewBox="0 0 100 56" preserveAspectRatio="none" role="img" aria-label="${esc(a)} balance since ${dName(f)}, between ${round(lo)} and ${round(hi)}"><path d="${l}V56H0Z" fill="#8f4bb0" opacity=".16"/><path d="${l}" fill="none" stroke="light-dark(#6b2a8a,#dd9bff)" style="stroke:light-dark(#6b2a8a,#dd9bff)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`}
+ return `<svg viewBox="0 0 100 56" preserveAspectRatio="none" role="img" aria-label="${esc(a)} balance since ${dName(st)}, between ${round(lo)} and ${round(hi)}"><path d="${l}V56H0Z" fill="#8f4bb0" opacity=".16"/><path d="${l}" fill="none" stroke="light-dark(#6b2a8a,#dd9bff)" style="stroke:light-dark(#6b2a8a,#dd9bff)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`}
 // Overview as bars: one row per category, and as months side by side
 const inOut=m=>{const T=inM(m);return[sum(T.filter(t=>t.a>0&&!isT(t.c))),-sum(T.filter(spend))]};
 function barsView(){const by={};for(const t of inM(month).filter(spend))by[t.c||'Not sorted yet']=(by[t.c||'Not sorted yet']||0)-t.a;const B=Object.entries(by).sort((a,b)=>b[1]-a[1]),tot=B.reduce((a,x)=>a+x[1],0);if(!B.length)return '<p style="margin-top:18px">No spending in this month.</p>';
  return `<div class="bvs">${B.map(([c,v])=>`<button class="bv" data-cat="${esc(c)}" aria-label="${esc(c)} ${round(v)}, ${Math.round(v/tot*100)} percent of spending, see transactions">${chip(c)}<span>${esc(c)}</span><span class="bx"><span class="bt" style="display:block;width:${v/B[0][1]*100}%;--c:${look(c==='Not sorted yet'?'':c)[0]}"></span></span><b class="num">${round(v)}</b><span class="num pc">${v/tot<.01?'<1':Math.round(v/tot*100)}%</span></button>`).join('')}</div>`}
-function monthsView(){const M=months().slice(-12).map(m=>[m,...inOut(m)]),mx=Math.max(1,...M.flatMap(x=>[x[1],x[2]])),bar=(l,v,k)=>`<span class="mvr"><span>${l}</span><span><span class="bt" style="display:block;width:${Math.max(0,v)/mx*100}%;--c:${k}"></span></span><span class="num">${round(v)}</span></span>`;
+function monthsView(){const M=last3().map(m=>[m,...inOut(m)]),mx=Math.max(1,...M.flatMap(x=>[x[1],x[2]])),bar=(l,v,k)=>`<span class="mvr"><span>${l}</span><span><span class="bt" style="display:block;width:${Math.max(0,v)/mx*100}%;--c:${k}"></span></span><span class="num">${round(v)}</span></span>`;
  return `<div class="mv">${M.map(([m,i,o])=>`<button class="mvm" data-mo="${m}" aria-pressed="${m===month}"><b>${MN[+m.slice(5)-1]}</b><span style="display:grid;gap:6px">${bar('In',i,'#7ee0b5')}${bar('Out',o,'#ff7f9b')}</span></button>`).join('')}</div>`}
 // Where the month's money went: what came in splits into one ribbon per category, drawn to scale
 let flowAll=false;
@@ -433,10 +435,11 @@ forecast(){const far=project({h:120}),p=PJ=project(),nm=p.ac||'All accounts',fl=
  <details class="sec"><summary>Every expected date (${p.ev.length})</summary><div class="list" style="margin-top:0">${p.ev.map(e=>`<div class="cmp" style="grid-template-columns:4em minmax(0,1fr) auto 6.5em"><span>${dName(e.d)}</span><span>${esc(e.n)}</span><span class="num">${e.a>0?'+':''}${money(e.a)}</span><span class="num">${p.known?round(e.b):''}</span></div>`).join('')}</div></details>
  <p class="mute" style="margin-top:24px">This is an estimate. It repeats what has happened so far and spreads everyday spending evenly, so real days will vary. Irregular income isn’t counted.${p.ac?'':' Moves between your accounts cancel out.'}</p></div></section>`},
 overview(){
+ if(!last3().includes(month))month=last3()[0]||month;
  const T=inM(month),inc=sum(T.filter(t=>t.a>0&&!isT(t.c))),out=-sum(T.filter(spend)),n=todo().length,q=unsure().length,tl=trfTodo().size,bad=bills(month).filter(b=>b.bad),k=inc-out,MO=mName(month).split(' ')[0];
  const go=(v,c,t)=>`<button data-go="${v}">${c}<span>${t}</span>${I('M9 6l6 6-6 6')}</button>`,nav=(p,k)=>`<span class="ic" style="--c:${k}">${I(p)}</span>`;
- return `<section class="band hero"><div class="in">${monthBar()}<h1>${k>=0?`${round(k)} left over from ${MO}`:`${MO} is ${round(-k)} over what came in`}</h1><p style="margin:10px 0 0">${round(inc)} came in and ${round(out)} went out. Moves between your own accounts aren’t counted.</p>
- <div style="margin-top:22px">${seg('ov',ovw,[['bars','Bars'],['flow','Ribbons'],['months','Months']],'Chart')}</div>${ovw==='flow'?'<div class="key" id="flowk"></div><div class="flow" id="flow"></div>':ovw==='months'?monthsView():barsView()}</div></section>
+ return `<section class="band hero"><div class="in">${monthBar(last3())}<h1>${k>=0?`${round(k)} left over from ${MO}`:`${MO} is ${round(-k)} over what came in`}</h1><p style="margin:10px 0 0">${round(inc)} came in and ${round(out)} went out. Moves between your own accounts aren’t counted.</p>
+ <div style="margin-top:22px">${seg('ov',ovw,[['bars','Bars'],['flow','Ribbons'],['months','3 months']],'Chart')}</div>${ovw==='flow'?'<div class="key" id="flowk"></div><div class="flow" id="flow"></div>':ovw==='months'?monthsView():barsView()}</div></section>
  <section class="band"><div class="in two"><div><h2>Balances</h2><p class="mute">On ${dName(lastDay())}</p>${accts().map(a=>`<div class="acct"><div>${esc(a)}<div class="big num">${S.open[a]==null?'—':money(S.open[a]+sum(S.tx.filter(t=>t.ac===a)))}</div>${S.open[a]==null?'<span class="mute">Enter it under Forecast</span>':''}</div>${S.open[a]==null?'':S.tx.some(t=>t.ac===a)?spark(a):'<span class="mute">No transactions yet</span>'}</div>`).join('')}</div>
  <div><h2>${n||q||tl||bad.length?'Needs a look':'All caught up'}</h2><p class="mute">${n||q||tl||bad.length?'Start at the top.':'Nothing needs your attention.'}</p><div class="todo">${tl?go('transfers',nav(NI.transactions,'#d5d9e6'),`${tl} transfer${tl>1?'s':''} to check`):''}${n?go('review',chip(''),`${n} new ${n>1?'payees need':'payee needs'} a category`):''}${q?go('review',nav(NI.review,'#9ddb5f'),`${q} guessed categor${q>1?'ies':'y'} to confirm`):''}${bad.map(b=>go('bills',nav(NI.bills,'#ff7f9b'),`${esc(nice(b.n))}: ${esc(b.st[0].toLowerCase()+b.st.slice(1))}`)).join('')}${strays().length?go('add',nav(NI.transactions,'#ff7f9b'),`${strays().length} from a screenshot not found in the RBC file`):''}${go('report',nav(NI.report,'#bda6ff'),`Read the ${MO} report`)}${go('forecast',nav(NI.forecast,'#ffc83d'),'See the next 30 to 120 days')}</div></div></div></section>`},
 review(){const L=todo(),Q=unsure(),K=Object.entries(S.rules).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -589,7 +592,7 @@ const demoCsv=()=>'Account Type,Account Number,Transaction Date,Cheque Number,De
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.id==='moreb'){const o=$('mores').hidden;$('mores').hidden=!o;b.setAttribute('aria-expanded',o);if(o)$('mores').querySelector('a').focus();return}
  if(!$('mores').hidden){$('mores').hidden=true;$('moreb')?.setAttribute('aria-expanded',false)}
  if(!b)return;if(b.id==='flowm'){flowAll=true;flow();return}
- const M=months(),i=M.indexOf(month);
+ const M=view()==='overview'?last3():months(),i=M.indexOf(month);
  if(b.id==='lockb')return void lock(true);
  if(b.id==='prev'||b.id==='next'){month=M[i+(b.id==='next'?1:-1)]||month;draw()}
  else if(b.id==='shotp')$('shotf').click();
