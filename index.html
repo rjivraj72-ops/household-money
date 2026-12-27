@@ -254,8 +254,10 @@ function found(){
   if(f==='monthly')it.D=Math.max(...dd);
   if(f==='half'){const lo=dd.filter(v=>v>5&&v<=20),hi=dd.filter(v=>v<=5||v>20);it.days=lo.length&&hi.length?[Math.max(...lo),hi.some(v=>v>=28)?31:Math.max(...hi)]:[15,31]}
   used.add(id);it.d=next(it,L);out.push(it)}
- const first=S.tx.reduce((a,t)=>t.d<a?t.d:a,L),from=[first,plus(L,-91)].sort()[1],days=gap(from,L)+1;
- for(const ac of accts()){const T=S.tx.filter(t=>t.ac===ac&&t.d>=from&&!used.has(ac+'|'+keyOf(t.n)+(t.a<0?'|o':'|i'))&&(t.a<0||isT(t.c))&&!byHand().some(x=>mine(x,t))),m=sum(T)/days*30.4,mix={};for(const t of T){const c=isT(t.c)?'Transfers and card payments':t.c||'Not sorted yet';mix[c]=(mix[c]||0)+t.a/days*30.4}if(Math.abs(m)>=1)out.push({id:ac+'|every',n:'Everyday spending',ac,a:Math.round(m),f:'every',est:Math.round(m),mix,from,seen:S.tx.reduce((m,t)=>t.ac===ac&&t.d<m?t.d:m,L)})}
+ const first=S.tx.reduce((a,t)=>t.d<a?t.d:a,L),from=[first,plus(L,-91)].sort()[1],days=gap(from,L)+1,PR=new Set(pairs().flat());
+ for(const ac of accts()){const T=S.tx.filter(t=>t.ac===ac&&t.d>=from&&!used.has(ac+'|'+keyOf(t.n)+(t.a<0?'|o':'|i'))&&(t.a<0||isT(t.c))&&!byHand().some(x=>mine(x,t))),avg=L=>{const mix={};for(const t of L){const c=isT(t.c)?'Transfers and card payments':t.c||'Not sorted yet';mix[c]=(mix[c]||0)+t.a/days*30.4}const a=Math.round(sum(L)/days*30.4);return{a,est:a,mix}},
+  // A payment to a card isn't negative spending. And with all accounts together, moves between them cancel out, so neither half counts
+  own=T.filter(t=>!(isCard(ac)&&t.a>0&&(isT(t.c)||isPay(t)))),alt=avg(own.filter(t=>!PR.has(t))),one=avg(own);if(Math.abs(one.a)>=1||Math.abs(alt.a)>=1)out.push({id:ac+'|every',n:'Everyday spending',ac,...one,alt,f:'every',from,seen:S.tx.reduce((m,t)=>t.ac===ac&&t.d<m?t.d:m,L)})}
  return out}
 // Amount on a given date: the latest scheduled change on or before it, else the usual amount
 function amt(x,d){let b=null;for(const c of x.ch||[])for(let y=0;y<(x.yr?4:1);y++){const q=(+c.d.slice(0,4)+y)+c.d.slice(4);if(q<=d&&(!b||q>b.q))b={q,a:c.a}}return b?b.a*Math.sign(x.a):x.a}
@@ -294,7 +296,7 @@ let fcAc=null,edit=null;
 const pickAc=()=>{const A=accts();if(fcAc===null||(fcAc&&!A.includes(fcAc)))fcAc=A.find(a=>/cheq|check/i.test(a))||'';return fcAc};
 // Looks 30, 60, 90 or 120 days past today (or past the last transaction, if that is later)
 const SPANS=[30,60,90,120],span=()=>SPANS.includes(S.plan.h)?S.plan.h:90,from0=()=>{const n=new Date(),t=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate()),L=lastDay();return S.demo||t<L?L:t};
-function project(q={}){const ac=q.ac??pickAc(),L=lastDay(),h=q.h||span(),t0=from0(),end=plus(t0,h),I=items().concat(q.extra||[]).filter(x=>!ac||x.ac===ac||!accts().includes(x.ac)),on=I.filter(x=>!x.off),A=ac?[ac]:accts();
+function project(q={}){const ac=q.ac??pickAc(),L=lastDay(),h=q.h||span(),t0=from0(),end=plus(t0,h),I=items().map(x=>!ac&&x.alt&&S.plan.ov[x.id]?.a==null?{...x,...x.alt}:!ac&&x.alt?{...x,est:x.alt.est,mix:x.alt.mix}:x).concat(q.extra||[]).filter(x=>!ac||x.ac===ac||!accts().includes(x.ac)),on=I.filter(x=>!x.off),A=ac?[ac]:accts();
  const known=A.every(a=>S.open[a]!=null),start=known?A.reduce((t,a)=>t+S.open[a]+sum(S.tx.filter(x=>x.ac===a)),0):0;
  const ev=[];const ew=on.filter(x=>x.f==='every');for(const x of on)if(x.f!=='every')for(const d of dates(x,L,end)){const a=amt(x,d);if(a)ev.push({d,n:x.n,a})}ev.sort((a,b)=>a.d.localeCompare(b.d)||b.a-a.a);
  let bal=start,i=0;const pts=[{d:L,b:bal}],M={},Z=[];for(let d=plus(L,1);d<=end;d=plus(d,1)){const m=M[d.slice(0,7)]??={i:0,o:0,e:0};const daily=ew.reduce((t,x)=>t+amt(x,d)/30.4,0);bal+=daily;m.e+=daily;while(i<ev.length&&ev[i].d===d){const e=ev[i++];bal+=e.a;e.b=bal;m[e.a>0?'i':'o']+=e.a}m.b=bal;pts.push({d,b:bal});const z=Z[Math.max(0,Math.ceil(gap(t0,d)/30)-1)]??={i:0,o:0,e:0,low:1/0};z.i=0;z.d=d;z.b=bal;if(bal<z.low){z.low=bal;z.ld=d}}
@@ -699,7 +701,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lock
   const a=Math.abs(num($('ia').value)),id=e.target.dataset.id,x=items().find(y=>y.id===id);if(!a){$('ierr').textContent='Enter an amount above zero.';return}
   const ch=[];for(const r of document.querySelectorAll('#chl .chr')){const d=r.querySelector('.cd').value,t=r.querySelector('.ca').value.trim(),n=num(t);if(!d&&!t)continue;if(!d||isNaN(n)||n<0){$('ierr').textContent='Each change needs a date and an amount.';return}ch.push({d,a:n})}
   ch.sort((p,q)=>p.d.localeCompare(q.d));if(ch.some((c,i)=>i&&c.d===ch[i-1].d)){$('ierr').textContent='Two changes have the same date.';return}
-  let v;if(x?.f==='every')v={a:a*Math.sign(x.a)};else{if(!$('ix').value||$('ix').value<=lastDay()){$('ierr').textContent=`Choose a date after ${dName(lastDay())}.`;return}
+  let v;if(x?.f==='every')v={a:a*(Math.sign(fcAc?x.a:x.alt?.a||x.a)||-1)};else{if(!$('ix').value||$('ix').value<=lastDay()){$('ierr').textContent=`Choose a date after ${dName(lastDay())}.`;return}
    v={n:$('in').value.trim(),a:a*$('idir').value,f:$('if').value,d:$('ix').value,ac:$('iac').value};if(!v.n){$('ierr').textContent='Enter a name.';return}
    if(x&&(v.f!==x.f||v.d!==x.d))Object.assign(v,{D:+v.d.slice(8),days:v.f==='half'&&x.f==='half'&&x.days?.some(q=>onDay(v.d.slice(0,7),q)===v.d)?x.days:undefined})}
   Object.assign(v,v.f==='once'?{ch:[],yr:false}:{ch,yr:!!$('iyr')?.checked});
