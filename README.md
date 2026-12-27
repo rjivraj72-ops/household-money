@@ -27,6 +27,8 @@ Add a Script Property called `ANTHROPIC_API_KEY`, with a key from https://consol
 
 Download all available transactions from the bank as CSV, then use **Add file**. Anything already saved is skipped. Delete the downloaded file afterwards.
 
+Between files, **Add file → From an RBC screenshot** compares a screenshot of one account's transaction list with the app, adds what's missing and checks the balance. It uses the same `ANTHROPIC_API_KEY` as Ask. When the bank file arrives, its rows replace the ones read from screenshots.
+
 ## Privacy
 
 - **Never put bank files, the passphrase or an API key in this repo.** GitHub Pages files are public. `.gitignore` blocks CSV files, and the checks fail if one gets in.
