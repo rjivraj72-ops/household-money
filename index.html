@@ -252,7 +252,7 @@ function next(x,L){let d=x.d;if(x.f==='once')return d;if(x.f==='quarter'||x.f===
  for(let i=0;i<4;i++,k=addM(k,1))for(const v of [...D].sort((a,b)=>a-b)){const q=onDay(k,v);if(q>L&&q>=x.d&&(x.f!=='half'||!x.seen||gap(x.seen,q)>9))return q}return d}
 function dates(x,L,end){const o=[];if(x.f==='once')return x.d>L&&x.d<=end?[x.d]:o;let d=next(x,L),D=x.D||+x.d.slice(8);const y={...x,D};if(x.f==='half'&&!x.days)y.days=[+x.d.slice(8),+x.d.slice(8)>15?+x.d.slice(8)-15:+x.d.slice(8)+15];while(d<=end&&o.length<80){o.push(d);d=next({...y,d:x.f.includes('week')?d:x.d},d)}return o}
 // Does a transaction belong to a bill or pay that was added by hand?
-const mine=(x,t)=>{if(x.f==='once'||t.ac!==x.ac||Math.sign(t.a)!==Math.sign(x.a))return false;const w=keyOf(x.n).split(' ').filter(q=>q.length>2),n=(t.n+' '+(t.k||'')).toUpperCase();if(w.length&&w.every(q=>n.includes(q)))return true;
+const mine=(x,t)=>{if(x.f==='once'||t.ac!==x.ac||Math.sign(t.a)!==Math.sign(x.a))return false;const w=keyOf(x.n).split(' ').filter(q=>q.length>2),n=(t.n+' '+(t.k||'')).toUpperCase();const hit=v=>w.length&&w.every(q=>v.includes(q));if(hit(n))return true;if(S.tx.some(y=>y.ac===x.ac&&hit((y.n+' '+(y.k||'')).toUpperCase())))return false;
  const g=Math.abs(+t.d.slice(8)-(x.D||+x.d.slice(8)));return x.f==='monthly'&&Math.abs(t.a-x.a)<=Math.abs(x.a)*.02&&Math.min(g,31-g)<=5};
 const byHand=()=>S.plan.add.filter(x=>x.f!=='once'),taken=f=>f.f!=='every'&&byHand().some(x=>x.ac===f.ac&&Math.sign(x.a)===Math.sign(f.a)&&(S.tx.some(t=>t.n===f.n&&mine(x,t))));
 // RBC's codes in front of a name, left out where the name is only for reading
@@ -459,6 +459,8 @@ const same=t=>[t.ac,t.d,t.n,t.a].join('|');
 // An account can start from a chosen date. It is remembered, so later files leave out anything earlier too.
 const today=()=>{const n=new Date();return n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate())},since=(a,t)=>!a.from||t.d>=a.from;
 function tally(a,rows,have){const x=rows.filter(y=>y.ac===a.n),y=x.filter(t=>since(a,t));a.early=x.length-y.length;a.all=y.length;a.fresh=fresh(y,have).length;return a}
+// For purchases in another currency RBC puts the exchange rate where the store name usually is
+const isFx=t=>/^\s*[\d,.]+\s*[A-Z]{3}\s*@/.test(t||'');
 const sameAc=(name,n4)=>n4&&accts().find(a=>a.endsWith(' ending '+n4)&&isCard(a)===isCard(name))||name;
 function fresh(rows,have){const c={};for(const t of have)c[same(t)]=(c[same(t)]||0)+1;return rows.filter(t=>c[same(t)]>0?(c[same(t)]--,false):true)}
 function load(text,name,real){
@@ -468,7 +470,7 @@ function load(text,name,real){
  const ids={};let skip=0;for(const r of R){const t=(ty<0?'Account':r[ty]||'Account').trim(),n=no<0?'':(r[no]||'').replace(/\D/g,'').slice(-4);(ids[t]??=new Set).add(n)}
  const rows=[];for(const r of R){const day=isoDate(r[d]),a=num(r[am]);if(!day||isNaN(a)){skip++;continue}
   const t=(ty<0?'Account':r[ty]||'Account').trim(),n4=no<0?'':(r[no]||'').replace(/\D/g,'').slice(-4),one=(r[d1]||'').trim(),two=d2<0?'':(r[d2]||'').trim();
-  let n=two||one||'No description';const cq=chq<0?'':(r[chq]||'').trim();if(cq&&!n.includes(cq))n=/cheque/i.test(n)?n+' '+cq:'Cheque '+cq+(two?' '+two:'');
+  let n=(isFx(two)&&one?one:two)||one||'No description';const cq=chq<0?'':(r[chq]||'').trim();if(cq&&!n.includes(cq))n=/cheque/i.test(n)?n+' '+cq:'Cheque '+cq+(two?' '+two:'');
   rows.push({ac:sameAc((LIVE||ids[t].size>1)&&n4?`${t} ending ${n4}`:t,n4),d:day,n,a,k:one})}
  if(!rows.length){err='No transactions with a date and a Canadian amount were found in this file.';return draw()}
  for(const n of new Set(rows.map(x=>x.ac)))if(isCard(n)){const T=rows.filter(x=>x.ac===n),pay=T.filter(x=>/payment|paiement|thank you|merci/i.test(x.n+' '+(x.k||''))),buy=T.filter(x=>!pay.includes(x));if(pay.length?pay.every(x=>x.a<0)&&buy.filter(x=>x.a>0).length>buy.length/2:buy.length>4&&buy.every(x=>x.a>0))for(const x of T)x.a=-x.a}
@@ -576,7 +578,7 @@ let tok=null;try{tok=sessionStorage.getItem('hm-token')||localStorage.getItem('h
 async function call(b,{signal,ms=45000}={}){const c=new AbortController,t=setTimeout(()=>c.abort(),ms);signal?.addEventListener('abort',()=>c.abort());
  try{const r=await fetch(API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...b,token:tok}),signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(t)}}
 const copy=x=>JSON.parse(JSON.stringify(x)),stat=t=>t.one?'one':t.g?'guess':'',eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const fromSheet=r=>({demo:false,rules:r.rules||{},cats:r.cats||[...BASE],open:r.open||{},plan:{...PLAN(),...r.plan},tx:r.tx.map(({s,...t})=>({...t,g:s==='guess'?1:0,one:s==='one'?1:0}))});
+const fromSheet=r=>({demo:false,rules:r.rules||{},cats:r.cats||[...BASE],open:r.open||{},plan:{...PLAN(),...r.plan},tx:r.tx.map(({s,...t})=>({...t,n:isFx(t.n)&&t.k?t.k:t.n,g:s==='guess'?1:0,one:s==='one'?1:0}))});
 const keys=(b,s)=>{const o={set:{},del:[]};for(const k in s)if(!eq(b[k],s[k]))o.set[k]=s[k];for(const k in b)if(!(k in s))o.del.push(k);return o},byId=l=>Object.fromEntries(l.map(x=>[x.id,x]));
 // What changed here since the last save
 function diff(b,s){const bm=new Map(b.tx.map(t=>[t.id,t])),sm=new Set(s.tx.map(t=>t.id));return{
