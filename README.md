@@ -42,3 +42,12 @@ Between files, **Add file → From an RBC screenshot** compares a screenshot of 
 
 1. Work on a branch, and run `node scripts/check.mjs` before you push.
 2. If you change `backend/Code.gs`, paste it into Apps Script, then use **Deploy → Manage deployments → pencil → New version**. Don't use "New deployment", because that changes the address.
+
+## PIN on each device
+
+Sign in once with the family passphrase, leave **This is my own device** ticked, then choose a 6-digit PIN. After that the device opens with the PIN.
+
+- Each device has its own PIN. It is never sent to the server or stored as text.
+- After 5 wrong PINs, the device needs the passphrase again.
+- The passphrase is also needed every 30 days, and after `FAMILY_PASSPHRASE` changes or `signOutEveryone` runs.
+- On a shared computer, untick the box. The sign-in ends when the tab closes.
