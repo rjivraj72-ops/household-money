@@ -26,6 +26,7 @@ button{cursor:pointer;font-weight:600}button:hover:not(:disabled){border-color:v
 <style>
 .top{background:var(--deeper);color:#fff}.brand{font-size:23px;display:flex;gap:11px;align-items:center;line-height:1}.brand svg{width:38px;height:38px;flex:none}
 .addf{background:var(--sun);color:#26102f;text-decoration:none;font-weight:700;border-radius:10px;padding:10px 16px;min-height:48px;display:flex;gap:8px;align-items:center;justify-content:center}.note{font-size:16px;color:#e4d6ee}
+.ub:not([hidden]){display:grid;gap:8px}.ub>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ub button{background:transparent;color:#fff;border:1px solid #ffffff80;min-height:46px;padding:4px 10px;display:flex;gap:8px;align-items:center;justify-content:center}.ub button:disabled{opacity:.4}.ub svg{width:20px;height:20px;flex:none}.ub span{font-size:16px;line-height:1.35;color:#e4d6ee;overflow-wrap:anywhere}@media(min-width:981px){.ub span{padding:0 8px}}@media(max-width:980px){.ub{width:100%;order:4}.ub span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ub:not([hidden]){grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}.ub button{min-height:44px}}
 .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:12px;max-width:100%}.seg button{border:0;background:none;min-height:44px;padding:6px 14px;border-radius:9px;font-size:16px}.thm .seg,#mores .seg{background:#ffffff17;display:grid}.thm .seg button,#mores .seg button{color:#fff;padding:6px 4px}.thm .seg button[aria-pressed=true],#mores .seg button[aria-pressed=true]{background:var(--sun);color:#26102f}#mores .seg{margin:6px}
 nav a,nav button{color:#fff;text-decoration:none;font-weight:600;display:flex;align-items:center;background:none;border:0}nav a[aria-current]{background:#ffffff1f;color:var(--sun)}
 .n{background:#ff6b8b;color:#26102f;border-radius:99px;font-size:14px;font-weight:700;padding:0 8px;line-height:22px}
@@ -34,7 +35,7 @@ nav a,nav button{color:#fff;text-decoration:none;font-weight:600;display:flex;al
 nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--deeper);display:flex;justify-content:space-around;padding:6px 4px 8px;border-top:1px solid #ffffff2e}nav a,nav button{flex-direction:column;gap:2px;font-size:15px;line-height:1.2;padding:7px 4px;border-radius:10px;flex:1 1 0;max-width:110px;position:relative}nav .n{position:absolute;top:0;left:calc(50% + 6px);font-size:13px;line-height:19px;padding:0 6px}.x{display:none!important}
 #mores{position:fixed;inset:auto 10px 84px;z-index:7;background:var(--deeper);border:1px solid #ffffff40;border-radius:14px;padding:8px;display:grid;box-shadow:0 10px 40px #0008}#mores a{color:#fff;text-decoration:none;font-weight:600;display:flex;gap:14px;align-items:center;padding:14px;border-radius:10px}#mores a[aria-current]{color:var(--sun);background:#ffffff1f}}
 </style>
-<header class="top"><div class="tin"><div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#ffc83d"/><path d="M0 12C17 12 17 6 38 6v7C17 13 17 17 0 17Z" fill="#ff6b8b"/><path d="M0 17C17 17 17 16 38 16v9C17 25 17 23 0 23Z" fill="#341643"/><path d="M0 23c17 0 17 6 38 6v5C17 34 17 27 0 27Z" fill="#2fb3a6"/></svg><span>Household money</span></div><nav id="nav" aria-label="Sections"></nav><a class="addf" href="#add">Add file</a><div class="thm" id="thm"></div><div class="note" id="note"></div></div></header><div id="mores" hidden></div>
+<header class="top"><div class="tin"><div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#ffc83d"/><path d="M0 12C17 12 17 6 38 6v7C17 13 17 17 0 17Z" fill="#ff6b8b"/><path d="M0 17C17 17 17 16 38 16v9C17 25 17 23 0 23Z" fill="#341643"/><path d="M0 23c17 0 17 6 38 6v5C17 34 17 27 0 27Z" fill="#2fb3a6"/></svg><span>Household money</span></div><nav id="nav" aria-label="Sections"></nav><a class="addf" href="#add">Add file</a><div class="ub" id="ub" hidden></div><div class="thm" id="thm"></div><div class="note" id="note"></div></div></header><div id="mores" hidden></div>
 <style>
 .hero{background:var(--hero);color:var(--hink)}.hero .mute{color:var(--hmute)}.hero button:hover:not(:disabled){border-color:var(--hline)}
 .mon{margin-bottom:18px;gap:6px}.mon button{background:transparent;color:var(--hink);border-color:var(--hedge);min-width:50px;font-size:24px;line-height:1}.mon span{font-weight:600;font-size:20px;min-width:9.2em;text-align:center}
@@ -159,7 +160,7 @@ function dropCat(a,b){S.cats=S.cats.filter(c=>c!==a);for(const t of S.tx)if(t.c=
 function learn(k,c){const trfPair=new Set(pairs().flat());S.rules[k]=c;let n=0;for(const t of S.tx){if(hits(t,k)){if(isAmt(k)?!(t.one&&t.c==='Transfer'&&c!=='Transfer'&&trfPair.has(t)):(!t.one||!t.c)&&!Object.hasOwn(S.rules,amtKey(t))){t.c=c;t.g=0;t.one=0;n++}}else if(!t.one&&(t.g||!t.c))Object.assign(t,guess(t,S.rules))}return n}
 let S={demo:true,plan:{ov:{'Chequing|PAYROLL SUMMIT DESIGN|i':{ch:[{d:'2027-01-01',a:1462.15},{d:'2027-10-15',a:1585.4}],yr:true}},add:[{id:'u1',n:'Family trip',ac:CHQ,a:-1900,f:'once',d:'2027-02-12'}],floor:500,h:90},rules:{},cats:[...BASE],open:{[CHQ]:3120.55,[SAV]:14200},tx:ALL.filter(x=>x.d<='2026-12-22').map(x=>mk(x,{}))};
 if(LIVE)S={demo:false,plan:PLAN(),rules:{},cats:[...BASE],open:{},tx:[]};
-let month='2026-12',undo=[],find='',fAc='',fCat='',lim=60,pend=null,err='',tm;
+let month='2026-12',undo=[],redo=[],find='',fAc='',fCat='',lim=60,pend=null,err='',tm;
 
 // Work travel is paid first and refunded later, so it passes through as well
 const workT=/\b(business|work)\b.*\b(travel|expenses?)\b/i,isT=c=>c==='Transfer'||/\(transfer\)$/i.test(c||'')||workT.test(c||''),passC=c=>isT(c)&&c!=='Transfer';
@@ -526,7 +527,7 @@ function list(){const q=find.toLowerCase(),L=S.tx.map((t,i)=>[t,i]).filter(([t])
 function draw(){save();if(view()==='ask'&&askOk)useAsk();const v=view(),f=document.activeElement?.id,M=months();if(!M.includes(month))month=M[M.length-1];
  const PH=['overview','review','transactions','forecast'],nr=todo().length+unsure().length+looseGroups().length+(unmarked().length?1:0)+oddPay().length,link=([k,l],x='')=>`<a class="${x}" href="#${k}"${(k===v||(k==='review'&&v==='transfers'))?' aria-current="page"':''}>${I(NI[k])}<span>${l}</span>${k==='review'&&nr?`<span class="n" aria-label="${nr} to check">${nr}</span>`:''}</a>`;
  $('nav').innerHTML=TABS.map(t=>link(t,PH.includes(t[0])?'':'x')).join('')+`<button id="moreb" aria-expanded="false" aria-controls="mores"${PH.includes(v)||v==='add'||v==='transfers'?'':' style="color:var(--sun)"'}>${I(NI.more)}<span>More</span></button>`;
- $('mores').hidden=true;$('mores').innerHTML=TABS.filter(t=>!PH.includes(t[0])).map(t=>link(t)).join('')+themeUI();$('thm').innerHTML=themeUI();
+ ubar();$('mores').hidden=true;$('mores').innerHTML=TABS.filter(t=>!PH.includes(t[0])).map(t=>link(t)).join('')+themeUI();$('thm').innerHTML=themeUI();
  if(LIVE){if(!$('sync'))$('note').innerHTML='<span id="sync" role="status"></span><button id="lockb">Lock</button>';say()}else $('note').textContent='Sample: every transaction here is invented.';
  if(LIVE&&!S.tx.length&&v!=='ask'&&v!=='review'){$('app').innerHTML=V.add();return}
  $('app').innerHTML=V[v]();if(v==='transactions')list();if(v==='forecast')chart();if(v==='overview')flow();if(f&&$(f))$(f).focus({preventScroll:true})}
@@ -534,9 +535,14 @@ let rmAsk=null;
 function dropAccount(a){keep();const n=S.tx.filter(t=>t.ac===a).length;S.tx=S.tx.filter(t=>t.ac!==a);delete S.open[a];for(const k of Object.keys(S.plan.ov))if(k==='from|'+a||k.startsWith(a+'|'))delete S.plan.ov[k];S.plan.add=S.plan.add.filter(x=>x.ac!==a);if(fcAc===a)fcAc=null;if(fAc===a)fAc='';rmAsk=null;draw();toast(n?`${a} deleted, with ${n} transaction${n>1?'s':''}`:`${a} removed`)}
 function sortGroup(ix,c){keep();const g=ix.map(i=>S.tx[i]);if(g.length>1)S.rules[amtKey(g[0])]=c;for(const t of g)Object.assign(t,{c,g:0,one:g.length>1?0:1});draw();toast(`${g.length>1?g.length+' transfers':'Transfer'} set to ${c}`)}
 const openCats=()=>{const d=[...document.querySelectorAll('details')].find(x=>x.querySelector('.ct'));if(d)d.open=true};
-const keep=()=>{undo.push(JSON.stringify(S));if(undo.length>30)undo.shift()};
+// Every change is kept as a step that can be undone and redone until the page is refreshed or locked
+let stepNew=false;
+const keep=()=>{undo.push({s:JSON.stringify(S),l:''});if(undo.length>30)undo.shift();redo=[];stepNew=true;setTimeout(()=>{stepNew=false;ubar()},0)};
+function ubar(){const e=$('ub');if(!e)return;const u=undo[undo.length-1],r=redo[redo.length-1];e.hidden=!u&&!r;e.innerHTML=`<div><button type="button" id="undob"${u?'':' disabled'}>${I('M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3')}Undo</button><button type="button" id="redob"${r?'':' disabled'}>${I('M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3')}Redo</button></div>${u?`<span>Last change: ${esc(u.l||'edited')}</span>`:''}`}
+function step(back){const A=back?undo:redo,B=back?redo:undo,x=A.pop();if(!x)return;B.push({s:JSON.stringify(S),l:x.l});S=JSON.parse(x.s);edit=null;draw();ubar();toast(`${back?'Undone':'Redone'}: ${x.l||'last change'}`,back?'Redo':'',()=>step(false))}
+document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if((e.shiftKey?redo:undo).length){e.preventDefault();step(!e.shiftKey)}});
 let extra=null;
-function toast(m,b,fn){extra=fn;$('toast').innerHTML=`<span>${esc(m)}</span>${b?`<button id="tx">${esc(b)}</button>`:''}<button id="un">Undo</button>`;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,14000)}
+function toast(m,b,fn){extra=fn;if(stepNew&&undo.length)undo[undo.length-1].l=m;$('toast').innerHTML=`<span>${esc(m)}</span>${b?`<button id="tx">${esc(b)}</button>`:''}${undo.length?'<button id="un">Undo</button>':''}`;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,14000)}
 
 function parse(s){const R=[];let r=[],c='',q=0;for(let i=0;i<s.length;i++){const h=s[i];if(q){if(h==='"'){if(s[i+1]==='"'){c+=h;i++}else q=0}else c+=h}else if(h==='"')q=1;else if(h===','){r.push(c);c=''}else if(h==='\n'){r.push(c);R.push(r);r=[];c=''}else if(h!=='\r')c+=h}if(c||r.length){r.push(c);R.push(r)}return R.filter(x=>x.some(y=>y.trim()))}
 function isoDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);if(m)return m[1]+'-'+p2(+m[2])+'-'+p2(+m[3]);m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m&&+m[1]<13?m[3]+'-'+p2(+m[1])+'-'+p2(+m[2]):''}
@@ -632,7 +638,7 @@ function commit(){const on=pend.ac.filter(a=>a.on).map(a=>a.n);if(!on.length){er
  const st=Object.fromEntries(pend.ac.map(a=>[a.n,a]));const N=fresh(pend.rows.filter(x=>on.includes(x.ac)&&since(st[x.ac],x)),S.tx.filter(t=>!isShot(t))).map(x=>mk(x,S.rules)),sw=settle(N,S.tx);
  // The bank's own row takes over from the one read off a screenshot, keeping its category and note
  for(const [t,o] of sw){if(o.c&&(o.one||!t.c||t.g))Object.assign(t,{c:o.c,g:o.g,one:o.one});if(o.m)t.m=o.m}
- const gone=new Set(sw.values());S.tx=S.tx.filter(t=>!gone.has(t));S.tx.push(...N);const mp=markPairs();pend=null;err='';if(!S.tx.length){S=JSON.parse(undo.pop());return draw()}
+ const gone=new Set(sw.values());S.tx=S.tx.filter(t=>!gone.has(t));S.tx.push(...N);const mp=markPairs();pend=null;err='';if(!S.tx.length){S=JSON.parse(undo.pop().s);return draw()}
  month=months().pop();fMon=fAc=fCat=find='';location.hash=loose().length?'transfers':todo().length||unsure().length?'review':'overview';draw();toast(`${N.length-sw.size} transaction${N.length-sw.size===1?'':'s'} added${sw.size?`, ${sw.size} from screenshots confirmed`:''}, ${N.filter(t=>t.c).length} sorted for you${mp?`, ${mp} transfer${mp>1?'s':''} matched`:''}`)}
 const read=f=>{if(f)f.text().then(t=>load(t,f.name,true)).catch(()=>{err='That file couldn’t be opened. Try downloading it again.';draw()})};
 const demoCsv=()=>'Account Type,Account Number,Transaction Date,Cheque Number,Description 1,Description 2,CAD$,USD$\n'+ALL.filter(x=>x.d>='2026-12-01').map(x=>`${x.ac},,${+x.d.slice(5,7)}/${+x.d.slice(8)}/2026,,"${x.n}",,${x.a},`).join('\n');
@@ -672,14 +678,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.i
  else if(b.id==='rmno'){rmAsk=null;draw()}
  else if(b.id==='acman'){location.hash='add';setTimeout(()=>$('accs')?.scrollIntoView(),60)}
  else if(b.id==='icancel'){edit=null;draw()}
- else if(b.id==='idel'){keep();S.plan.add=S.plan.add.filter(x=>x.id!==edit);edit=null;draw();toast('Deleted')}
+ else if(b.id==='idel'){const nm=S.plan.add.find(x=>x.id===edit)?.n||'Item';keep();S.plan.add=S.plan.add.filter(x=>x.id!==edit);edit=null;draw();toast(nm+' deleted')}
  else if(b.id==='ihide'){keep();S.plan.ov['hide|'+edit.slice(3)]={h:1};edit=null;draw();toast('Removed from Cash flow and Forecast')}
  else if(b.id==='ireset'){keep();delete S.plan.ov[edit];edit=null;draw();toast('Back to the app’s estimate')}
  else if(b.id==='copy')(navigator.clipboard?.writeText(reportText(month))??Promise.reject()).then(()=>$('copied').textContent='Copied. It includes your figures, so paste it somewhere private.').catch(()=>$('copied').textContent='Copying isn’t allowed here. Try opening the page in your browser.');
  else if(b.id==='pick')$('file').click();
  else if(b.id==='try'){if(!S.demo){err='You’re looking at your own file. Refresh the page to go back to the invented sample.';draw()}else load(demoCsv(),'the invented December file',false)}
  else if(b.id==='ok')commit();else if(b.id==='no'){pend=null;draw()}
- else if(b.id==='un'){if(undo.length)S=JSON.parse(undo.pop());$('toast').hidden=true;draw()}
+ else if(b.id==='un'){$('toast').hidden=true;step(true)}
+ else if(b.id==='undob')step(true);
+ else if(b.id==='redob')step(false);
  else if(b.dataset.note){if(!notesOn){toast('Notes need the script update first');return}const i=b.dataset.note;b.outerHTML=`<input class="nti" id="nt${i}" data-nt="${i}" maxlength="200" aria-label="Note" placeholder="What was it for?" value="${esc(S.tx[i].m||'')}">`;$('nt'+i).focus()}
  else if(b.id==='fillk'){keep();const K=known();for(const t of K)Object.assign(t,guess(t,S.rules));draw();toast(`${K.length} filled in as guesses. Check them, then confirm`)}
  else if(b.id==='minor'){keep();const M=minor();for(const [k,t] of M){if(/CHEQUE/.test(k))for(const x of t)Object.assign(x,{c:'Other',g:0,one:1});else learn(k,'Other')}draw();toast(`${M.length} payee${M.length===1?'':'s'} put in Other`)}
@@ -701,7 +709,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  else if(d.t){const i=d.t,x=S.tx[i],c=t.value,k=keyOf(x.n);keep();
   if(c&&isTrf(x)){Object.assign(x,{c,g:0,one:1});save();list();toast('Changed only this one');$('t'+i)?.focus({preventScroll:true});return}
   if(!c){x.c='';x.g=0;x.one=1;save();list();toast('Category removed from this one')}
-  else{x.one=0;const n=learn(k,c);save();list();toast(`Learned: ${x.n} is ${c}, ${n} updated`,n>1?'Only this one':'',()=>{S=JSON.parse(undo.pop());keep();Object.assign(S.tx[i],{c,g:0,one:1});draw();toast('Changed only this one')})}
+  else{x.one=0;const n=learn(k,c);save();list();toast(`Learned: ${x.n} is ${c}, ${n} updated`,n>1?'Only this one':'',()=>{S=JSON.parse(undo.pop().s);keep();Object.assign(S.tx[i],{c,g:0,one:1});draw();toast('Changed only this one')})}
   $('t'+i)?.focus({preventScroll:true})}
  else if(d.nt)saveNote(t);
  else if(t.id==='small'){const n=num(t.value);if(n>0)small=n;draw()}
@@ -714,7 +722,7 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  else if(d.shm){t.checked?shot.off.delete(+d.shm):shot.off.add(+d.shm);draw();document.querySelector(`[data-shm="${d.shm}"]`)?.focus({preventScroll:true})}
  else if(t.id==='shotf'){readShots(t.files);t.value=''}
  else if(t.id==='fcac'){fcAc=t.value;edit=null;draw()}
- else if(t.id==='floor'){const n=num(t.value);if(isNaN(n)){t.value=S.plan.floor;return}S.plan.floor=n;draw()}
+ else if(t.id==='floor'){const n=num(t.value);if(isNaN(n)){t.value=S.plan.floor;return}keep();S.plan.floor=n;draw();toast(`Warning level set to ${round(n)}`)}
  else if(d.bn){let n=num(t.value);if(isNaN(n))return;if(isCard(d.bn))n=-Math.abs(n);keep();S.open[d.bn]=Math.round((n-sum(S.tx.filter(x=>x.ac===d.bn)))*100)/100;draw();toast('Balance saved')}
  else if(d.on){keep();const x=S.plan.add.find(x=>x.id===d.on);if(x)x.off=!t.checked;else S.plan.ov[d.on]={...S.plan.ov[d.on],off:!t.checked};draw();toast(t.checked?'Included':'Left out')}
  else if(d.fr){const a=pend.ac[d.fr];a.from=t.value;tally(a,pend.rows,pend.have);draw()}
@@ -740,7 +748,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lock
    if(x&&v.f===x.f&&v.f!=='once'&&x.d<=lastDay()&&v.d===next(x,lastDay()))v.d=x.d;const nl=$('ile').value.trim();if(nl&&!/^[1-9]\d{0,2}$/.test(nl)){$('ierr').textContent='Payments left must be a whole number, such as 24.';return}
    if(x&&(v.f!==x.f||v.d!==x.d))Object.assign(v,{D:+v.d.slice(8),days:v.f==='half'&&x.f==='half'&&x.days?.some(q=>onDay(v.d.slice(0,7),q)===v.d)?x.days:undefined})}
   Object.assign(v,v.f==='once'?{ch:[],yr:false}:{ch,yr:!!$('iyr')?.checked});if(x?.f!=='every'){const nl=+$('ile').value;v.end=nl&&v.f!=='once'?lastOf({...x,...v,d:$('ix').value},nl):''}
-  keep();const u=S.plan.add.find(y=>y.id===id);if(u)Object.assign(u,v);else if(x)S.plan.ov[id]={...S.plan.ov[id],...v};else S.plan.add.push({id:'u'+Date.now(),...v});edit=null;draw();toast('Saved in Cash flow and Forecast'.replace(x?.f==='every'||v.f==='once'?'Cash flow and ':'~',''));return}
+  keep();const u=S.plan.add.find(y=>y.id===id);if(u)Object.assign(u,v);else if(x)S.plan.ov[id]={...S.plan.ov[id],...v};else S.plan.add.push({id:'u'+Date.now(),...v});edit=null;draw();toast(((v.n||x?.n||'Item')+' saved in Cash flow and Forecast').replace(x?.f==='every'||v.f==='once'?'Cash flow and ':'~',''));return}
  const n=$('catname').value.trim();if(!n)return;if(S.cats.some(c=>c.toLowerCase()===n.toLowerCase())){toast(n+' already exists');return}keep();S.cats.splice(-2,0,n);draw();$('catname').value='';toast(n+' added')});
 for(const k of ['dragover','dragleave','drop'])document.addEventListener(k,e=>{e.preventDefault();$('drop')?.classList.toggle('on',k==='dragover');if(k==='drop'&&view()==='add'){const f=e.dataTransfer.files;if(f[0]?.type.startsWith('image/')){if(accts().length)readShots(f)}else read(f[0])}});
 addEventListener('hashchange',()=>{edit=null;rmAsk=null;draw();scrollTo(0,0)});
@@ -763,7 +771,7 @@ function merge(r,d,b){const s=copy(r),known=new Set(b.tx.map(t=>t.id)),have=new 
  put(s.rules,d.rules);put(s.open,d.open);put(s.plan.ov,d.ov);const L=byId(s.plan.add);put(L,d.plus);s.plan.add=Object.values(L);if(d.floor!=null)s.plan.floor=d.floor;if(d.h!=null)s.plan.h=d.h;
  s.cats=s.cats.filter(c=>!d.cats.del.includes(c));s.cats.splice(-2,0,...d.cats.add.filter(c=>!s.cats.includes(c)));return s}
 let state='';function say(t){if(t!=null)state=t;const e=$('sync');if(e&&e.textContent!==state)e.textContent=state}
-function adopt(r){const n=fromSheet(r);askReady=!!r.ask;notesOn=r.v>=2;rev=r.rev;if(base){const moved=!eq(copy(base),copy(n));S=merge(n,diff(base,S),base);base=n;if(moved){undo=[];$('toast').hidden=true}}else{S=n;base=copy(n)}
+function adopt(r){const n=fromSheet(r);askReady=!!r.ask;notesOn=r.v>=2;rev=r.rev;if(base){const moved=!eq(copy(base),copy(n));S=merge(n,diff(base,S),base);base=n;if(moved){undo=[];redo=[];$('toast').hidden=true}}else{S=n;base=copy(n)}
  if(!edit&&document.activeElement?.id!=='catname'&&!document.activeElement?.dataset?.nt)draw()}
 const changed=d=>d.add.length||d.set.length||d.del.length||[d.rules,d.open,d.ov,d.plus].some(k=>Object.keys(k.set).length||k.del.length)||d.floor!=null||d.h!=null||d.cats.add.length||d.cats.del.length;
 async function sync(){clearTimeout(saveT);if(!base||!tok)return;if(syncing){again=true;return}
@@ -779,7 +787,7 @@ let last=0;document.addEventListener('visibilitychange',()=>{if(LIVE&&!document.
 addEventListener('beforeunload',e=>{if(LIVE&&unsaved)e.preventDefault()});
 const forget=()=>{tok=null;for(const k of ['sessionStorage','localStorage'])try{window[k].removeItem('hm-token')}catch{}};
 async function lock(wipe,msg){if(wipe){if(unsaved||(base&&changed(diff(base,S)))){await sync();if(unsaved){say('Not saved yet, so the page wasn’t locked. Check your connection.');return}}
-  busy?.abort();busy=null;base=null;chat=[];draft='';undo=[];pend=null;shot=null;shotRun++;edit=null;S={demo:false,plan:PLAN(),rules:{},cats:[...BASE],open:{},tx:[]};$('app').textContent='';$('toast').hidden=true}
+  busy?.abort();busy=null;base=null;chat=[];draft='';undo=[];redo=[];pend=null;shot=null;shotRun++;edit=null;S={demo:false,plan:PLAN(),rules:{},cats:[...BASE],open:{},tx:[]};$('app').textContent='';$('toast').hidden=true}
  forget();$('lockt').textContent=msg||'Enter the family passphrase.';$('lockerr').textContent='';$('lock').hidden=false;$('pass').value='';$('pass').focus()}
 const WHY={wrong_passphrase:'That passphrase isn’t right.',locked:'Too many wrong tries. Wait 15 minutes, then try again.',passphrase_not_configured:'The passphrase isn’t set up yet, or is shorter than 12 characters. See the setup guide.'};
 function open(r){last=Date.now();sampler=undefined;$('lock').hidden=true;adopt(r);if(document.activeElement===document.body)draw();say('Saved');sync()}
